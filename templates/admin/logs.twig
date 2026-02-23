@@ -1,0 +1,130 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}Logs{% endblock %}
+
+{% block content %}
+<div class="log-page-wrap">
+    <div class="page-header">
+        <h1 class="page-header__title">Log Viewer</h1>
+        <div class="page-header__actions">
+            {% if log_file %}
+                <span class="badge badge--neutral">{{ log_file }}</span>
+            {% endif %}
+            <span class="badge badge--neutral" id="log-count">{{ total|default(logs|default([])|length) }} entries</span>
+            <label class="toggle-inline">
+                <input type="checkbox" id="auto-refresh"> Auto-refresh
+            </label>
+        </div>
+    </div>
+
+    <div class="log-toolbar">
+        <div class="log-filters">
+            <a href="/admin/logs{{ search ? '?search=' ~ search : '' }}" class="log-filter-btn{{ level is not defined or level is null ? ' log-filter-btn--active' : '' }}">All</a>
+            {% for lvl in available_levels %}
+                <a href="/admin/logs?level={{ lvl|lower }}{{ search ? '&search=' ~ search : '' }}" class="log-filter-btn log-filter-btn--{{ lvl|lower }}{{ level|default('') == lvl ? ' log-filter-btn--active' : '' }}">{{ lvl }}</a>
+            {% endfor %}
+        </div>
+        <div class="log-search">
+            <form method="get" action="/admin/logs" class="log-search__form">
+                {% if level %}<input type="hidden" name="level" value="{{ level|lower }}">{% endif %}
+                <input type="text" name="search" class="input input--sm" placeholder="Search logs..." value="{{ search|default('') }}">
+                {% if search %}
+                    <a href="/admin/logs{{ level ? '?level=' ~ level|lower : '' }}" class="btn btn--ghost btn--sm">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="log-viewer" id="log-container">
+        {% if logs|default([])|length > 0 %}
+            {% for entry in logs %}
+                <div class="log-line log-line--{{ entry.level|default('unknown')|lower }}">
+                    <span class="log-line__time" title="{{ entry.timestamp }}">{{ entry.time_short|default('--:--:--') }}</span>
+                    <span class="log-line__level">{{ entry.level|default('???') }}</span>
+                    {% if entry.channel %}<span class="log-line__channel">{{ entry.channel }}</span>{% endif %}
+                    <span class="log-line__msg">{{ entry.message }}{% if entry.context is defined and entry.context is not empty %} <span class="log-line__ctx-inline">{% for key, val in entry.context %}<span class="log-line__ctx-key">{{ key }}</span>=<span class="log-line__ctx-val">{{ val is iterable ? val|json_encode : val }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="log-viewer__empty">
+                <p>No log entries found{{ level ? ' for level ' ~ level : '' }}{{ search ? ' matching "' ~ search ~ '"' : '' }}.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var autoRefresh = document.getElementById('auto-refresh');
+        var container = document.getElementById('log-container');
+        var countBadge = document.getElementById('log-count');
+        var interval = null;
+        var currentLevel = '{{ level|default('')|lower }}';
+        var currentSearch = '{{ search|default('') }}';
+
+        function escapeHtml(text) {
+            var d = document.createElement('div');
+            d.appendChild(document.createTextNode(text));
+            return d.innerHTML;
+        }
+
+        function renderCtxInline(ctx) {
+            if (!ctx || Object.keys(ctx).length === 0) return '';
+            var parts = [];
+            for (var k in ctx) {
+                var v = typeof ctx[k] === 'object' ? JSON.stringify(ctx[k]) : ctx[k];
+                parts.push('<span class="log-line__ctx-key">' + escapeHtml(k) + '</span>=<span class="log-line__ctx-val">' + escapeHtml(String(v)) + '</span>');
+            }
+            return ' <span class="log-line__ctx-inline">' + parts.join(' ') + '</span>';
+        }
+
+        function fetchLogs() {
+            var url = '/admin/logs';
+            var params = [];
+            if (currentLevel) params.push('level=' + encodeURIComponent(currentLevel));
+            if (currentSearch) params.push('search=' + encodeURIComponent(currentSearch));
+            if (params.length) url += '?' + params.join('&');
+
+            fetch(url, { headers: { 'Accept': 'application/json' } })
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    if (!data.logs) return;
+                    countBadge.textContent = data.total + ' entries';
+
+                    if (!data.logs.length) {
+                        container.innerHTML = '<div class="log-viewer__empty"><p>No log entries found.</p></div>';
+                        return;
+                    }
+
+                    container.innerHTML = '';
+                    data.logs.forEach(function (entry) {
+                        var div = document.createElement('div');
+                        div.className = 'log-line log-line--' + (entry.level || 'unknown').toLowerCase();
+                        div.innerHTML =
+                            '<span class="log-line__time" title="' + escapeHtml(entry.timestamp || '') + '">' + escapeHtml(entry.time_short || '--:--:--') + '</span>' +
+                            '<span class="log-line__level">' + escapeHtml(entry.level || '???') + '</span>' +
+                            (entry.channel ? '<span class="log-line__channel">' + escapeHtml(entry.channel) + '</span>' : '') +
+                            '<span class="log-line__msg">' + escapeHtml(entry.message) + renderCtxInline(entry.context) + '</span>';
+                        container.appendChild(div);
+                    });
+                })
+                .catch(function () {});
+        }
+
+        if (autoRefresh) {
+            autoRefresh.addEventListener('change', function () {
+                if (this.checked) {
+                    fetchLogs();
+                    interval = setInterval(fetchLogs, 5000);
+                } else {
+                    if (interval) clearInterval(interval);
+                    interval = null;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

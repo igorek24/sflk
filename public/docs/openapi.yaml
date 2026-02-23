@@ -1,0 +1,1118 @@
+openapi: 3.0.3
+info:
+  title: URL Shortener API
+  description: |
+    REST API for the URL Shortener application. Provides endpoints for
+    authentication, link management, analytics, QR code generation,
+    user profile management, and API key management.
+
+    ## Authentication
+
+    The API supports two authentication methods:
+
+    - **JWT Bearer Token** — `Authorization: Bearer {token}`
+    - **API Key** — `X-API-Key: {key}`
+
+    Obtain a JWT token via `POST /api/v1/auth/login`. API keys can be
+    created via `POST /api/v1/user/api-keys` (the raw key is only shown once).
+
+    Admin endpoints require JWT authentication with an admin role — API keys
+    cannot be used for admin endpoints.
+
+    ## Error Format
+
+    Errors follow [RFC 7807](https://tools.ietf.org/html/rfc7807) Problem JSON:
+
+    ```json
+    {
+      "error": true,
+      "type": "https://shortener.app/errors/{error-type}",
+      "title": "Error Title",
+      "status": 401,
+      "detail": "Human-readable message"
+    }
+    ```
+
+    Validation errors (422) include an additional `errors` object with field-level messages.
+  version: 1.0.0
+  license:
+    name: MIT
+
+servers:
+  - url: /api/v1
+    description: API v1
+
+tags:
+  - name: Health
+    description: Application health check
+  - name: Auth
+    description: Authentication (register, login, refresh, logout)
+  - name: Links
+    description: URL shortening and management
+  - name: Analytics
+    description: Click analytics and statistics
+  - name: QR Codes
+    description: QR code generation
+  - name: User
+    description: User profile management
+  - name: API Keys
+    description: API key management
+  - name: Admin
+    description: Admin-only endpoints (requires JWT with admin role)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token obtained from /auth/login
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key created via /user/api-keys
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: boolean
+          example: true
+        type:
+          type: string
+          example: https://shortener.app/errors/not-found
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: The requested resource was not found.
+
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              example:
+                email: ["Email is required.", "Please provide a valid email address."]
+                username: ["Username must be at least 3 characters."]
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        per_page:
+          type: integer
+          example: 20
+        total_pages:
+          type: integer
+          example: 3
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: johndoe
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        role:
+          type: string
+          enum: [user, admin]
+          example: user
+        is_active:
+          type: boolean
+          example: true
+        email_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Link:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        original_url:
+          type: string
+          format: uri
+          example: https://example.com/very/long/url
+        short_code:
+          type: string
+          example: abc123
+        custom_alias:
+          type: string
+          nullable: true
+          example: my-link
+        title:
+          type: string
+          nullable: true
+          example: Example Page
+        short_url:
+          type: string
+          format: uri
+          example: https://short.app/abc123
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_active:
+          type: boolean
+          example: true
+        max_clicks:
+          type: integer
+          nullable: true
+        click_count:
+          type: integer
+          example: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: My Integration
+        key_prefix:
+          type: string
+          example: sk_a1b2c3d4
+          description: First 8 characters of the key for identification.
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+
+    ApiKeyCreated:
+      allOf:
+        - $ref: '#/components/schemas/ApiKey'
+        - type: object
+          properties:
+            key:
+              type: string
+              description: The raw API key. Only returned at creation time — store it securely.
+              example: sk_a1b2c3d4e5f6g7h8i9j0...
+
+    TokenPair:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: JWT access token.
+        refresh_token:
+          type: string
+          description: JWT refresh token.
+        token_type:
+          type: string
+          example: Bearer
+        expires_in:
+          type: integer
+          description: Access token lifetime in seconds.
+          example: 3600
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+            username:
+              type: string
+            email:
+              type: string
+            role:
+              type: string
+
+    LinkStats:
+      type: object
+      properties:
+        totalClicks:
+          type: integer
+          example: 150
+        uniqueClicks:
+          type: integer
+          example: 98
+        clicksByDate:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            "2026-02-20": 12
+            "2026-02-21": 18
+        topReferrers:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            direct: 45
+            "https://google.com": 20
+        countryBreakdown:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            US: 60
+            GB: 15
+        deviceBreakdown:
+          type: object
+          properties:
+            desktop:
+              type: integer
+            mobile:
+              type: integer
+            tablet:
+              type: integer
+        browserBreakdown:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            Chrome: 80
+            Firefox: 25
+        osBreakdown:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            Windows: 50
+            macOS: 30
+        recentClicks:
+          type: array
+          items:
+            type: object
+            properties:
+              ip_hash:
+                type: string
+              user_agent:
+                type: string
+                nullable: true
+              referer:
+                type: string
+                nullable: true
+              country_code:
+                type: string
+                nullable: true
+              country_name:
+                type: string
+                nullable: true
+              city:
+                type: string
+                nullable: true
+              device_type:
+                type: string
+                nullable: true
+              browser:
+                type: string
+                nullable: true
+              os:
+                type: string
+                nullable: true
+              clicked_at:
+                type: string
+                format: date-time
+
+  responses:
+    Unauthorized:
+      description: Authentication required.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: true
+            type: https://shortener.app/errors/unauthorized
+            title: Unauthorized
+            status: 401
+            detail: "Valid authentication credentials are required. Use Authorization: Bearer {token} or X-API-Key: {key}."
+    Forbidden:
+      description: Insufficient permissions.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: true
+            type: https://shortener.app/errors/forbidden
+            title: Forbidden
+            status: 403
+            detail: Admin access is required for this endpoint.
+    NotFound:
+      description: Resource not found.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: Validation error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+
+paths:
+  # ── Health ─────────────────────────────────────────────────────
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      description: Returns application health status including PHP version and database connectivity.
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Application is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  php_version:
+                    type: string
+                    example: "8.3.2"
+                  database:
+                    type: string
+                    enum: [connected, error]
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  # ── Auth ───────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new account
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password, password_confirmation]
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 50
+                  pattern: '^[a-zA-Z0-9_]+$'
+                  example: johndoe
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  example: secret123
+                password_confirmation:
+                  type: string
+                  example: secret123
+      responses:
+        "201":
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      description: Authenticate with username/email and password. Returns JWT access and refresh tokens.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                  description: Username or email address.
+                  example: john@example.com
+                password:
+                  type: string
+                  example: secret123
+      responses:
+        "200":
+          description: Authentication successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh tokens
+      description: Exchange a valid refresh token for a new access/refresh token pair.
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        "200":
+          description: Tokens refreshed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        "400":
+          description: Missing refresh_token field.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      description: Stateless logout. The client should discard stored tokens.
+      operationId: logout
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "200":
+          description: Logged out.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Logged out successfully
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── Links ──────────────────────────────────────────────────────
+  /links:
+    get:
+      tags: [Links]
+      summary: List links
+      description: Paginated list of the authenticated user's shortened URLs.
+      operationId: listLinks
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search in URL and title.
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Filter by status.
+        - name: sort
+          in: query
+          schema:
+            type: string
+            default: created_at
+        - name: direction
+          in: query
+          schema:
+            type: string
+            enum: [ASC, DESC]
+            default: DESC
+      responses:
+        "200":
+          description: Paginated link list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Link'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Links]
+      summary: Shorten a URL
+      operationId: createLink
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [original_url]
+              properties:
+                original_url:
+                  type: string
+                  format: uri
+                  example: https://example.com/very/long/url
+                custom_alias:
+                  type: string
+                  nullable: true
+                  example: my-link
+                title:
+                  type: string
+                  nullable: true
+                  example: Example Page
+                expires_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: ISO 8601 expiration date, or null for no expiration.
+                password:
+                  type: string
+                  nullable: true
+                  description: Optional password to protect the redirect.
+                max_clicks:
+                  type: integer
+                  nullable: true
+                  description: Maximum number of redirects before the link is disabled.
+      responses:
+        "201":
+          description: Link created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+
+  /links/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Short code or custom alias.
+
+    get:
+      tags: [Links]
+      summary: Get link details
+      operationId: getLink
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "200":
+          description: Link details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Links]
+      summary: Update a link
+      operationId: updateLink
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                custom_alias:
+                  type: string
+                  nullable: true
+                title:
+                  type: string
+                  nullable: true
+                expires_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                password:
+                  type: string
+                  nullable: true
+                max_clicks:
+                  type: integer
+                  nullable: true
+      responses:
+        "200":
+          description: Link updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+
+    delete:
+      tags: [Links]
+      summary: Delete a link
+      description: Soft-deletes the link. It will no longer redirect.
+      operationId: deleteLink
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "204":
+          description: Link deleted.
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  # ── Analytics ──────────────────────────────────────────────────
+  /links/{code}/stats:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Analytics]
+      summary: Get link analytics
+      description: Detailed click statistics including geographic, device, browser, and referrer breakdowns.
+      operationId: getLinkStats
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: ["7d", "30d", "90d", "all"]
+            default: "7d"
+          description: Time period for analytics data.
+      responses:
+        "200":
+          description: Link analytics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkStats'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  # ── QR Codes ───────────────────────────────────────────────────
+  /links/{code}/qr:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [QR Codes]
+      summary: Generate QR code
+      description: |
+        Generate a QR code image for the shortened URL.
+        Returns raw image data when `Accept` is `image/png`, `image/svg+xml`, or `image/*`.
+        Otherwise returns JSON with a base64 data URI.
+      operationId: getLinkQr
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [png, svg]
+            default: png
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 50
+            maximum: 1000
+            default: 300
+          description: Image size in pixels.
+        - name: foreground
+          in: query
+          schema:
+            type: string
+            default: "#000000"
+          description: Foreground hex color.
+        - name: background
+          in: query
+          schema:
+            type: string
+            default: "#ffffff"
+          description: Background hex color.
+      responses:
+        "200":
+          description: QR code image or JSON with data URI.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/svg+xml:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+                properties:
+                  qr_code:
+                    type: string
+                    description: Base64 data URI.
+                  format:
+                    type: string
+                  size:
+                    type: integer
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  # ── User Profile ───────────────────────────────────────────────
+  /user/profile:
+    get:
+      tags: [User]
+      summary: Get profile
+      operationId: getProfile
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "200":
+          description: User profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      tags: [User]
+      summary: Update profile
+      description: Update username, email, or password. Password change requires current password.
+      operationId: updateProfile
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 50
+                email:
+                  type: string
+                  format: email
+                current_password:
+                  type: string
+                  description: Required when changing password.
+                new_password:
+                  type: string
+                  minLength: 8
+                new_password_confirmation:
+                  type: string
+      responses:
+        "200":
+          description: Profile updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+
+  # ── API Keys ───────────────────────────────────────────────────
+  /user/api-keys:
+    get:
+      tags: [API Keys]
+      summary: List API keys
+      operationId: listApiKeys
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "200":
+          description: List of user's API keys.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiKey'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [API Keys]
+      summary: Create an API key
+      description: The raw key is only returned in this response — store it securely.
+      operationId: createApiKey
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: Human-readable label for the key.
+                  example: CI/CD Pipeline
+                expires_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Expiration date (ISO 8601), or null for no expiration.
+      responses:
+        "201":
+          description: API key created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyCreated'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+
+  /user/api-keys/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
+      tags: [API Keys]
+      summary: Revoke an API key
+      description: Deactivates the API key. The key can no longer be used for authentication. Use the permanent delete endpoint to remove it entirely.
+      operationId: revokeApiKey
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "204":
+          description: API key revoked.
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  /user/api-keys/{id}/permanent:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
+      tags: [API Keys]
+      summary: Permanently delete an API key
+      description: Permanently removes a revoked API key. The key must be revoked first — active keys cannot be deleted directly.
+      operationId: deleteApiKey
+      security:
+        - bearerAuth: []
+        - apiKeyAuth: []
+      responses:
+        "204":
+          description: API key permanently deleted.
+        "400":
+          description: Key is still active (must be revoked first).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: true
+                type: https://shortener.app/errors/bad-request
+                title: Bad Request
+                status: 400
+                detail: Cannot delete an active API key. Revoke it first.
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+
+  # ── Admin ──────────────────────────────────────────────────────
+  /admin/api-keys:
+    get:
+      tags: [Admin]
+      summary: List all API keys (admin)
+      description: Paginated list of all API keys across all users. Requires admin JWT.
+      operationId: adminListApiKeys
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by key name or owner username.
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+          description: Filter by user ID.
+      responses:
+        "200":
+          description: Paginated API key list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/ApiKey'
+                        - type: object
+                          properties:
+                            owner:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                username:
+                                  type: string
+                            requests_today:
+                              type: integer
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'

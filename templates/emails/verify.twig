@@ -1,0 +1,24 @@
+{% extends "emails/layout.twig" %}
+
+{% block title %}Verify Your Email - {{ app_name|default('Snip') }}{% endblock %}
+
+{% block content %}
+<h1>Verify your email address</h1>
+
+<p>Hi {{ username|default('there') }},</p>
+
+<p>Thank you for creating an account with {{ app_name|default('Snip') }}. Please verify your email address by clicking the button below:</p>
+
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+    <tr>
+        <td align="center">
+            <a href="{{ verification_url }}" class="btn">Verify Email Address</a>
+        </td>
+    </tr>
+</table>
+
+<p>If the button above doesn't work, you can copy and paste this link into your browser:</p>
+<p class="muted">{{ verification_url }}</p>
+
+<p class="muted">If you didn't create an account, you can safely ignore this email.</p>
+{% endblock %}

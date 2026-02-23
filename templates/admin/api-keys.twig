@@ -1,0 +1,111 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}Manage API Keys{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">API Keys</h1>
+</div>
+
+<div class="filters-bar">
+    <form method="get" action="/admin/api-keys" class="filters-bar__form">
+        <div class="filters-bar__search">
+            <label for="search" class="sr-only">Search API keys</label>
+            <input type="text" id="search" name="search" class="input" placeholder="Search by key name or owner..." value="{{ filters.search|default('') }}">
+        </div>
+        <button type="submit" class="btn btn--secondary">Filter</button>
+    </form>
+</div>
+
+{% if keys|default([])|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Key Prefix</th>
+                    <th>Owner</th>
+                    <th>Created</th>
+                    <th>Last Used</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Requests Today</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key in keys %}
+                    <tr>
+                        <td>{{ key.name }}</td>
+                        <td><code>{{ key.key_prefix }}...</code></td>
+                        <td>
+                            <a href="/admin/users?search={{ key.owner_username|url_encode }}" class="link link--primary">
+                                {{ key.owner_username }}
+                            </a>
+                        </td>
+                        <td>{{ key.created_at ? key.created_at|date('M d, Y') : 'N/A' }}</td>
+                        <td>{{ key.last_used_at ? key.last_used_at|date('M d, Y H:i') : 'Never' }}</td>
+                        <td>{{ key.expires_at ? key.expires_at|date('M d, Y') : 'Never' }}</td>
+                        <td>
+                            {% if not key.is_active %}
+                                <span class="badge badge--danger">Revoked</span>
+                                {% if key.revoked_at %}
+                                    <br><small class="text-muted">{{ key.revoked_at|date('M d, Y') }}</small>
+                                {% endif %}
+                            {% elseif key.expires_at and key.expires_at < "now"|date('Y-m-d H:i:s') %}
+                                <span class="badge badge--warning">Expired</span>
+                            {% else %}
+                                <span class="badge badge--success">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge--neutral">{{ key.requests_today|default(0) }}</span>
+                        </td>
+                        <td>
+                            {% if not key.is_active %}
+                                <form action="/admin/api-keys/{{ key.id }}/delete" method="post" class="inline-form" onsubmit="return confirm('Permanently delete this API key? This cannot be undone.');">
+                                    <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                    <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                </form>
+                            {% else %}
+                                <span class="text-muted">--</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination is defined and pagination.totalPages > 1 %}
+        <nav class="pagination" aria-label="API keys pagination">
+            {% if pagination.currentPage > 1 %}
+                <a href="/admin/api-keys?page={{ pagination.currentPage - 1 }}{{ filters.search ? '&search=' ~ filters.search : '' }}" class="pagination__link">&laquo; Previous</a>
+            {% else %}
+                <span class="pagination__link pagination__link--disabled">&laquo; Previous</span>
+            {% endif %}
+
+            {% for page in 1..pagination.totalPages %}
+                {% if page == pagination.currentPage %}
+                    <span class="pagination__link pagination__link--active">{{ page }}</span>
+                {% else %}
+                    <a href="/admin/api-keys?page={{ page }}{{ filters.search ? '&search=' ~ filters.search : '' }}" class="pagination__link">{{ page }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.currentPage < pagination.totalPages %}
+                <a href="/admin/api-keys?page={{ pagination.currentPage + 1 }}{{ filters.search ? '&search=' ~ filters.search : '' }}" class="pagination__link">Next &raquo;</a>
+            {% else %}
+                <span class="pagination__link pagination__link--disabled">Next &raquo;</span>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="empty-state-box">
+        <div class="empty-state-box__icon" aria-hidden="true">&#128273;</div>
+        <h2 class="empty-state-box__title">No API keys found</h2>
+        <p class="empty-state-box__text">No API keys match your search criteria.</p>
+    </div>
+{% endif %}
+{% endblock %}

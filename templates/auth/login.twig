@@ -1,0 +1,64 @@
+{% extends "layout/auth.twig" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<h1 class="auth-form__title">Welcome back</h1>
+<p class="auth-form__subtitle">Sign in to your account</p>
+
+<form action="/login" method="post" class="auth-form" novalidate>
+    <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+    <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+    <div class="form-group{{ flash.errors.identity is defined ? ' form-group--error' : '' }}">
+        <label for="identity" class="form-label">Email or Username</label>
+        <input
+            type="text"
+            id="identity"
+            name="identity"
+            class="form-input"
+            placeholder="you@example.com"
+            required
+            autocomplete="username"
+            value="{{ old.identity|default('') }}"
+        >
+        {% if flash is defined and flash.errors is defined and flash.errors.identity is defined %}
+            {% for message in flash.errors.identity %}
+                <p class="form-error" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="form-group{{ flash.errors.password is defined ? ' form-group--error' : '' }}">
+        <label for="password" class="form-label">Password</label>
+        <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-input"
+            placeholder="Your password"
+            required
+            autocomplete="current-password"
+        >
+        {% if flash is defined and flash.errors is defined and flash.errors.password is defined %}
+            {% for message in flash.errors.password %}
+                <p class="form-error" role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="form-group form-group--row">
+        <label class="form-checkbox">
+            <input type="checkbox" name="remember" value="1">
+            <span class="form-checkbox__label">Remember me</span>
+        </label>
+        <a href="/password-reset" class="auth-form__link">Forgot password?</a>
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--block">Sign In</button>
+</form>
+
+<p class="auth-form__footer">
+    Don't have an account? <a href="/register" class="auth-form__link">Register</a>
+</p>
+{% endblock %}

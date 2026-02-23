@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         executionOrder="depends,defects"
+         cacheDirectory=".phpunit.cache">
+    <testsuites>
+        <testsuite name="Actions">
+            <directory>tests/TestCase/Action</directory>
+            <exclude>tests/TestCase/Action/Api</exclude>
+        </testsuite>
+        <testsuite name="Domain">
+            <directory>tests/TestCase/Domain</directory>
+        </testsuite>
+        <testsuite name="Api">
+            <directory>tests/TestCase/Action/Api</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>src</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_SECRET" value="testing_secret_32_characters_xx" force="true"/>
+        <env name="DB_HOST" value="mysql" force="true"/>
+        <env name="DB_PORT" value="3306" force="true"/>
+        <env name="DB_NAME" value="shortener_test" force="true"/>
+        <env name="DB_USER" value="shortener" force="true"/>
+        <env name="DB_PASS" value="shortener_pass" force="true"/>
+        <env name="JWT_SECRET" value="testing_jwt_secret_that_is_long_enough_for_256_bits" force="true"/>
+        <env name="MAIL_DRIVER" value="null" force="true"/>
+        <env name="LOG_CHANNEL" value="null" force="true"/>
+    </php>
+</phpunit>

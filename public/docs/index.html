@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyShortener Documentation</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="sidebar-overlay"></div>
+  <div class="docs-layout">
+
+    <!-- Sidebar -->
+    <aside class="docs-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="logo">
+          <span class="logo-icon">S</span>
+          MyShortener
+          <span class="badge">v1.0</span>
+        </a>
+      </div>
+      <div class="sidebar-search">
+        <div class="search-wrapper">
+          <span class="search-icon">&#128269;</span>
+          <input type="text" id="docs-search" placeholder="Search docs... ( / )">
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Documentation</div>
+        <a href="index.html" class="active">
+          <span class="nav-icon">&#127968;</span> Overview
+        </a>
+        <a href="getting-started.html">
+          <span class="nav-icon">&#128640;</span> Getting Started
+        </a>
+        <a href="features.html">
+          <span class="nav-icon">&#9889;</span> Features
+        </a>
+        <a href="self-hosting.html">
+          <span class="nav-icon">&#9881;</span> Self-Hosting
+        </a>
+        <div class="nav-section">Reference</div>
+        <a href="api/">
+          <span class="nav-icon">&#128268;</span> API Docs
+        </a>
+        <a href="changelog.html">
+          <span class="nav-icon">&#128203;</span> Changelog
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/your-org/url-shortener">GitHub</a> &middot;
+        <a href="/">Back to App</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="docs-main">
+      <header class="docs-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu">&#9776;</button>
+        <nav class="breadcrumbs">
+          <a href="index.html">Docs</a>
+          <span class="separator">/</span>
+          <span class="current">Overview</span>
+        </nav>
+      </header>
+
+      <div class="docs-content">
+        <h1>Welcome to MyShortener Documentation</h1>
+        <p class="subtitle">
+          A production-grade, self-hosted URL shortening service with analytics, API access, and an admin panel.
+          Everything you need to shorten, track, and manage links.
+        </p>
+
+        <h2 id="feature-highlights">Feature Highlights</h2>
+
+        <div class="card-grid">
+          <a href="features.html#url-shortening" class="card">
+            <div class="card-icon">&#128279;</div>
+            <h3>URL Shortening</h3>
+            <p>Create short links with custom aliases, auto-generated codes, and configurable code lengths.</p>
+          </a>
+          <a href="features.html#click-analytics" class="card">
+            <div class="card-icon">&#128200;</div>
+            <h3>Click Analytics</h3>
+            <p>Track clicks with geographic, device, browser, and referrer breakdowns in real time.</p>
+          </a>
+          <a href="features.html#qr-codes" class="card">
+            <div class="card-icon">&#9638;</div>
+            <h3>QR Code Generation</h3>
+            <p>Generate QR codes in PNG and SVG formats with customizable colors and sizes.</p>
+          </a>
+          <a href="features.html#rest-api" class="card">
+            <div class="card-icon">&#128268;</div>
+            <h3>REST API</h3>
+            <p>Full-featured REST API with JWT and API key authentication for programmatic access.</p>
+          </a>
+          <a href="features.html#password-protection" class="card">
+            <div class="card-icon">&#128274;</div>
+            <h3>Password Protection</h3>
+            <p>Protect sensitive links behind a password prompt before redirecting visitors.</p>
+          </a>
+          <a href="features.html#admin-panel" class="card">
+            <div class="card-icon">&#128736;</div>
+            <h3>Admin Panel</h3>
+            <p>Manage users, view system stats, and configure application settings from a web UI.</p>
+          </a>
+        </div>
+
+        <h2 id="quick-start">Quick Start</h2>
+
+        <p>Get MyShortener running in under five minutes using Docker Compose.</p>
+
+        <div class="code-header">
+          <span>Terminal</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><code>git clone https://github.com/your-org/url-shortener.git
+cd url-shortener
+cp .env.example .env   # Edit with your settings
+make up
+make db-import
+make seed
+# Visit http://localhost:8080</code></pre>
+
+        <div class="callout callout-info">
+          <div class="callout-title">Tip</div>
+          <p>The default admin credentials are set via <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in your <code>.env</code> file. Change them before deploying to production.</p>
+        </div>
+
+        <h2 id="tech-stack">Tech Stack</h2>
+
+        <table>
+          <thead>
+            <tr><th>Layer</th><th>Technology</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Language</td><td>PHP 8.3+</td></tr>
+            <tr><td>Framework</td><td>Slim 4</td></tr>
+            <tr><td>Database</td><td>MySQL 8.0+</td></tr>
+            <tr><td>Templating</td><td>Twig</td></tr>
+            <tr><td>Charts</td><td>Chart.js</td></tr>
+            <tr><td>Auth</td><td>JWT (lcobucci/jwt), bcrypt</td></tr>
+            <tr><td>Email</td><td>Symfony Mailer, SendGrid, Postal</td></tr>
+            <tr><td>QR Codes</td><td>endroid/qr-code</td></tr>
+            <tr><td>Logging</td><td>Monolog + GELF (Graylog)</td></tr>
+            <tr><td>Containerization</td><td>Docker, Docker Compose, Docker Swarm</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="documentation-overview">Documentation Overview</h2>
+
+        <ul>
+          <li><strong><a href="getting-started.html">Getting Started</a></strong> &mdash; Shorten your first URL, explore the dashboard, and create API keys.</li>
+          <li><strong><a href="features.html">Features</a></strong> &mdash; Detailed reference for every feature: analytics, QR codes, link options, and more.</li>
+          <li><strong><a href="self-hosting.html">Self-Hosting</a></strong> &mdash; Deploy with Docker, Docker Swarm, or on a VPS with Nginx or Apache.</li>
+          <li><strong><a href="api/">API Docs</a></strong> &mdash; OpenAPI / Swagger specification for the REST API.</li>
+          <li><strong><a href="changelog.html">Changelog</a></strong> &mdash; Version history and release notes.</li>
+        </ul>
+
+        <!-- Page Nav -->
+        <div class="page-nav">
+          <span></span>
+          <a href="getting-started.html" class="next">
+            <span class="label">Next</span>
+            <span class="title">Getting Started</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/docs.js"></script>
+</body>
+</html>

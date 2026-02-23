@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Features - MyShortener Documentation</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="sidebar-overlay"></div>
+  <div class="docs-layout">
+
+    <!-- Sidebar -->
+    <aside class="docs-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="logo">
+          <span class="logo-icon">S</span>
+          MyShortener
+          <span class="badge">v1.0</span>
+        </a>
+      </div>
+      <div class="sidebar-search">
+        <div class="search-wrapper">
+          <span class="search-icon">&#128269;</span>
+          <input type="text" id="docs-search" placeholder="Search docs... ( / )">
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Documentation</div>
+        <a href="index.html">
+          <span class="nav-icon">&#127968;</span> Overview
+        </a>
+        <a href="getting-started.html">
+          <span class="nav-icon">&#128640;</span> Getting Started
+        </a>
+        <a href="features.html" class="active">
+          <span class="nav-icon">&#9889;</span> Features
+        </a>
+        <a href="self-hosting.html">
+          <span class="nav-icon">&#9881;</span> Self-Hosting
+        </a>
+        <div class="nav-section">Reference</div>
+        <a href="api/">
+          <span class="nav-icon">&#128268;</span> API Docs
+        </a>
+        <a href="changelog.html">
+          <span class="nav-icon">&#128203;</span> Changelog
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/your-org/url-shortener">GitHub</a> &middot;
+        <a href="/">Back to App</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="docs-main">
+      <header class="docs-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu">&#9776;</button>
+        <nav class="breadcrumbs">
+          <a href="index.html">Docs</a>
+          <span class="separator">/</span>
+          <span class="current">Features</span>
+        </nav>
+      </header>
+
+      <div class="docs-content">
+        <h1>Features</h1>
+        <p class="subtitle">
+          A comprehensive reference for every feature in MyShortener. Click a section to jump directly to it.
+        </p>
+
+        <!-- ============ URL Shortening ============ -->
+        <h2 id="url-shortening">URL Shortening</h2>
+
+        <p>The core feature of MyShortener. Paste any valid URL and receive a compact, shareable short link.</p>
+
+        <h3>Short Code Generation</h3>
+        <ul>
+          <li>Auto-generated alphanumeric codes (default length configurable via <code>APP_SHORT_CODE_LENGTH</code>).</li>
+          <li>Collision detection ensures unique codes.</li>
+          <li>Character set: <code>a-z</code>, <code>A-Z</code>, <code>0-9</code> (62 characters).</li>
+        </ul>
+
+        <h3>Custom Aliases</h3>
+        <ul>
+          <li>Choose a human-readable alias like <code>my-product</code> or <code>sale2025</code>.</li>
+          <li>Aliases must be unique, 3&ndash;64 characters, and may contain letters, numbers, and hyphens.</li>
+          <li>Reserved words (e.g., <code>api</code>, <code>auth</code>, <code>admin</code>, <code>docs</code>) are blocked.</li>
+        </ul>
+
+        <h3>URL Modes</h3>
+        <p>MyShortener supports two URL modes controlled by <code>APP_URL_MODE</code>:</p>
+        <table>
+          <thead>
+            <tr><th>Mode</th><th>Short URL Format</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ROOT</code></td>
+              <td><code>https://yourdomain.com/{code}</code></td>
+              <td><code>https://sho.rt/abc123</code></td>
+            </tr>
+            <tr>
+              <td><code>PREFIX</code></td>
+              <td><code>https://yourdomain.com/s/{code}</code></td>
+              <td><code>https://example.com/s/abc123</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p><code>PREFIX</code> mode is useful when the shortener runs alongside other routes on the same domain. The prefix is configurable via <code>APP_SHORT_PREFIX</code>.</p>
+
+        <!-- ============ Click Analytics ============ -->
+        <h2 id="click-analytics">Click Analytics</h2>
+
+        <p>Every click on a short link is recorded and analyzed. The analytics dashboard provides the following breakdowns.</p>
+
+        <h3>Time Series</h3>
+        <p>A line chart showing click volume over selectable periods: last 7 days, 30 days, 90 days, or all time. Data resolution adapts automatically (hourly for 7d, daily for 30d+).</p>
+
+        <h3>Geographic Data</h3>
+        <p>Clicks are mapped to countries using the MaxMind GeoLite2 database. The dashboard shows a bar chart of the top countries.</p>
+
+        <h3>Device &amp; Browser</h3>
+        <ul>
+          <li><strong>Device type</strong> &mdash; Desktop, Mobile, Tablet, Bot.</li>
+          <li><strong>Operating system</strong> &mdash; Windows, macOS, Linux, iOS, Android, etc.</li>
+          <li><strong>Browser</strong> &mdash; Chrome, Firefox, Safari, Edge, etc.</li>
+        </ul>
+
+        <h3>Referrer Tracking</h3>
+        <p>The HTTP <code>Referer</code> header is captured and classified into categories: Direct, Search, Social, Email, and Other.</p>
+
+        <h3>Privacy</h3>
+        <p>IP addresses are hashed with a rotating salt before storage. This allows aggregate geographic lookups without storing personally identifiable information.</p>
+
+        <!-- ============ QR Codes ============ -->
+        <h2 id="qr-codes">QR Code Generation</h2>
+
+        <p>Generate QR codes for any short link. QR codes are created server-side using the <code>endroid/qr-code</code> library.</p>
+
+        <h3>Supported Formats</h3>
+        <ul>
+          <li><strong>PNG</strong> &mdash; Raster image, ideal for print and web use.</li>
+          <li><strong>SVG</strong> &mdash; Vector image, infinitely scalable, great for high-DPI displays.</li>
+        </ul>
+
+        <h3>Customization</h3>
+        <table>
+          <thead>
+            <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>format</code></td><td>string</td><td><code>png</code></td><td>Output format: <code>png</code> or <code>svg</code></td></tr>
+            <tr><td><code>size</code></td><td>integer</td><td>300</td><td>Image width/height in pixels (100&ndash;1000)</td></tr>
+            <tr><td><code>fg_color</code></td><td>string</td><td><code>#000000</code></td><td>Foreground (dark module) color as hex</td></tr>
+            <tr><td><code>bg_color</code></td><td>string</td><td><code>#FFFFFF</code></td><td>Background color as hex</td></tr>
+          </tbody>
+        </table>
+
+        <h3>API Endpoint</h3>
+        <div class="code-header">
+          <span>HTTP</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><code>GET /api/v1/links/{code}/qr?format=svg&amp;size=500&amp;fg_color=%236c5ce7</code></pre>
+
+        <!-- ============ Password Protection ============ -->
+        <h2 id="password-protection">Password Protection</h2>
+
+        <p>Short links can be protected with a password. When a visitor clicks a protected link, they are shown a password prompt. Only after entering the correct password are they redirected to the destination URL.</p>
+
+        <ul>
+          <li>Passwords are hashed with bcrypt (cost 12) and never stored in plain text.</li>
+          <li>Set a password when creating or editing a link via the dashboard or API.</li>
+          <li>Remove password protection at any time by clearing the password field.</li>
+          <li>Failed password attempts are rate-limited to prevent brute force attacks.</li>
+        </ul>
+
+        <!-- ============ Link Expiration ============ -->
+        <h2 id="link-expiration">Link Expiration &amp; Click Caps</h2>
+
+        <p>Control the lifespan and usage of your short links with two independent mechanisms.</p>
+
+        <h3>Time-Based Expiration</h3>
+        <p>Set an expiration date/time. After this point, visitors see a "link expired" page instead of being redirected. Expired links are cleaned up by the scheduled <code>app:cleanup</code> command.</p>
+
+        <h3>Click Caps</h3>
+        <p>Set a maximum number of clicks. Once the cap is reached, the link is automatically disabled. Useful for limited-offer promotions or one-time-use links.</p>
+
+        <div class="callout callout-info">
+          <div class="callout-title">Tip</div>
+          <p>Both expiration and click caps can be combined. The link will stop working when either condition is met first.</p>
+        </div>
+
+        <!-- ============ Admin Panel ============ -->
+        <h2 id="admin-panel">Admin Panel</h2>
+
+        <p>Administrators have access to a dedicated panel at <code>/admin</code> with the following capabilities:</p>
+
+        <h3>User Management</h3>
+        <ul>
+          <li>View all registered users with their link counts and last active times.</li>
+          <li>Activate, deactivate, or delete user accounts.</li>
+          <li>Promote or demote users to/from admin role.</li>
+          <li>Reset user passwords.</li>
+        </ul>
+
+        <h3>System Dashboard</h3>
+        <ul>
+          <li>Total links, clicks, and users at a glance.</li>
+          <li>Click volume chart over the last 30 days.</li>
+          <li>Top performing links.</li>
+          <li>Recent activity feed.</li>
+        </ul>
+
+        <h3>Link Management</h3>
+        <ul>
+          <li>Search and filter all links across all users.</li>
+          <li>Edit or delete any link.</li>
+          <li>Bulk actions: disable, enable, or delete multiple links.</li>
+        </ul>
+
+        <!-- ============ REST API ============ -->
+        <h2 id="rest-api">REST API</h2>
+
+        <p>MyShortener provides a versioned REST API under <code>/api/v1</code> for full programmatic access.</p>
+
+        <h3>Authentication Methods</h3>
+        <table>
+          <thead>
+            <tr><th>Method</th><th>Header</th><th>Use Case</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>JWT Bearer Token</td>
+              <td><code>Authorization: Bearer &lt;token&gt;</code></td>
+              <td>Web apps, SPAs</td>
+            </tr>
+            <tr>
+              <td>API Key</td>
+              <td><code>X-API-Key: &lt;key&gt;</code></td>
+              <td>Scripts, CI/CD, server-to-server</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Key Endpoints</h3>
+        <table>
+          <thead>
+            <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>POST</code></td><td><code>/api/v1/auth/login</code></td><td>Obtain JWT access and refresh tokens</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/v1/auth/refresh</code></td><td>Refresh an expired access token</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/v1/links</code></td><td>List all links (paginated)</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/v1/links</code></td><td>Create a new short link</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/v1/links/{code}</code></td><td>Get link details</td></tr>
+            <tr><td><code>PATCH</code></td><td><code>/api/v1/links/{code}</code></td><td>Update a link</td></tr>
+            <tr><td><code>DELETE</code></td><td><code>/api/v1/links/{code}</code></td><td>Delete a link</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/v1/links/{code}/stats</code></td><td>Get click analytics</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/v1/links/{code}/qr</code></td><td>Generate QR code</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Rate Limiting</h3>
+        <p>API endpoints are rate-limited per user/key. Default limits:</p>
+        <ul>
+          <li><strong>Authentication</strong>: 5 requests per minute</li>
+          <li><strong>Link creation</strong>: 30 requests per minute</li>
+          <li><strong>Read endpoints</strong>: 120 requests per minute</li>
+        </ul>
+        <p>Rate limit headers (<code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, <code>X-RateLimit-Reset</code>) are included in every response.</p>
+
+        <p>For the full API specification, see the <a href="api/">OpenAPI / Swagger docs</a>.</p>
+
+        <!-- ============ Dashboard Theme ============ -->
+        <h2 id="dashboard-theme">Dashboard Theme</h2>
+
+        <p>The dashboard uses a modern dark theme by default. The interface is built with responsive HTML/CSS and Chart.js for data visualization. Key design features include:</p>
+        <ul>
+          <li>Dark background with high-contrast text for reduced eye strain.</li>
+          <li>Consistent color palette with accent colors for interactive elements.</li>
+          <li>Responsive layout that adapts to desktop, tablet, and mobile screens.</li>
+          <li>Accessible focus indicators and keyboard navigation support.</li>
+        </ul>
+
+        <!-- ============ Email Notifications ============ -->
+        <h2 id="email">Email Notifications</h2>
+
+        <p>MyShortener can send transactional emails for account verification, password resets, and admin notifications. Supported drivers:</p>
+
+        <table>
+          <thead>
+            <tr><th>Driver</th><th>Config Key</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>smtp</code></td><td><code>MAIL_DRIVER=smtp</code></td><td>Standard SMTP with TLS/SSL support</td></tr>
+            <tr><td><code>sendgrid</code></td><td><code>MAIL_DRIVER=sendgrid</code></td><td>SendGrid API integration</td></tr>
+            <tr><td><code>postal</code></td><td><code>MAIL_DRIVER=postal</code></td><td>Self-hosted Postal mail server</td></tr>
+            <tr><td><code>log</code></td><td><code>MAIL_DRIVER=log</code></td><td>Writes emails to the application log (development)</td></tr>
+            <tr><td><code>null</code></td><td><code>MAIL_DRIVER=null</code></td><td>Disables email sending entirely</td></tr>
+          </tbody>
+        </table>
+
+        <!-- ============ Logging ============ -->
+        <h2 id="logging">Structured Logging</h2>
+
+        <p>Application logging is powered by Monolog and supports multiple output channels:</p>
+
+        <ul>
+          <li><strong><code>stack</code></strong> &mdash; Combines multiple channels (default: daily file + stderr).</li>
+          <li><strong><code>single</code></strong> &mdash; Single log file at <code>storage/logs/app.log</code>.</li>
+          <li><strong><code>daily</code></strong> &mdash; Rotated daily files, retained for <code>LOG_DAILY_DAYS</code> days.</li>
+          <li><strong><code>stderr</code></strong> &mdash; Standard error output, ideal for Docker.</li>
+          <li><strong><code>graylog</code></strong> &mdash; GELF messages sent to a Graylog server via UDP or TCP.</li>
+          <li><strong><code>null</code></strong> &mdash; Discards all log output.</li>
+        </ul>
+
+        <p>Log level is controlled by <code>LOG_LEVEL</code> and follows PSR-3 severity levels: <code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code>, <code>critical</code>.</p>
+
+        <!-- Page Nav -->
+        <div class="page-nav">
+          <a href="getting-started.html">
+            <span class="label">Previous</span>
+            <span class="title">Getting Started</span>
+          </a>
+          <a href="self-hosting.html" class="next">
+            <span class="label">Next</span>
+            <span class="title">Self-Hosting</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/docs.js"></script>
+</body>
+</html>

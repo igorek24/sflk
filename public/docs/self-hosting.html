@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self-Hosting - MyShortener Documentation</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="sidebar-overlay"></div>
+  <div class="docs-layout">
+
+    <!-- Sidebar -->
+    <aside class="docs-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="logo">
+          <span class="logo-icon">S</span>
+          MyShortener
+          <span class="badge">v1.0</span>
+        </a>
+      </div>
+      <div class="sidebar-search">
+        <div class="search-wrapper">
+          <span class="search-icon">&#128269;</span>
+          <input type="text" id="docs-search" placeholder="Search docs... ( / )">
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Documentation</div>
+        <a href="index.html">
+          <span class="nav-icon">&#127968;</span> Overview
+        </a>
+        <a href="getting-started.html">
+          <span class="nav-icon">&#128640;</span> Getting Started
+        </a>
+        <a href="features.html">
+          <span class="nav-icon">&#9889;</span> Features
+        </a>
+        <a href="self-hosting.html" class="active">
+          <span class="nav-icon">&#9881;</span> Self-Hosting
+        </a>
+        <div class="nav-section">Reference</div>
+        <a href="api/">
+          <span class="nav-icon">&#128268;</span> API Docs
+        </a>
+        <a href="changelog.html">
+          <span class="nav-icon">&#128203;</span> Changelog
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/your-org/url-shortener">GitHub</a> &middot;
+        <a href="/">Back to App</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="docs-main">
+      <header class="docs-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu">&#9776;</button>
+        <nav class="breadcrumbs">
+          <a href="index.html">Docs</a>
+          <span class="separator">/</span>
+          <span class="current">Self-Hosting</span>
+        </nav>
+      </header>
+
+      <div class="docs-content">
+        <h1>Self-Hosting Guide</h1>
+        <p class="subtitle">
+          Deploy MyShortener on your own infrastructure using Docker, Docker Swarm, or a traditional VPS with Nginx or Apache.
+        </p>
+
+        <!-- ============ Requirements ============ -->
+        <h2 id="requirements">Requirements</h2>
+
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Minimum Version</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>PHP</td><td>8.3+</td><td>Extensions: pdo_mysql, mbstring, gmp, gd, intl, zip</td></tr>
+            <tr><td>MySQL</td><td>8.0+</td><td>InnoDB engine required</td></tr>
+            <tr><td>Composer</td><td>2.x</td><td>For dependency management</td></tr>
+            <tr><td>Nginx <em>or</em> Apache</td><td>Any modern version</td><td>Nginx recommended for performance</td></tr>
+            <tr><td>Docker (optional)</td><td>24+</td><td>With Docker Compose v2</td></tr>
+          </tbody>
+        </table>
+
+        <!-- ============ Docker ============ -->
+        <h2 id="docker">Docker Compose Deployment</h2>
+
+        <p>The fastest way to get MyShortener running. The project includes a production-ready <code>docker-compose.prod.yml</code>.</p>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Clone the Repository</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>git clone https://github.com/your-org/url-shortener.git
+cd url-shortener</code></pre>
+          </div>
+          <div class="step">
+            <h4>Configure Environment</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>cp .env.example .env
+nano .env  # Set APP_URL, DB_PASS, APP_SECRET, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD</code></pre>
+            <div class="callout callout-danger">
+              <div class="callout-title">Important</div>
+              <p>Change all default secrets (<code>APP_SECRET</code>, <code>JWT_SECRET</code>, <code>DB_PASS</code>, <code>ADMIN_PASSWORD</code>) before starting the containers.</p>
+            </div>
+          </div>
+          <div class="step">
+            <h4>Start the Containers</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code># Development
+make up
+
+# Production
+make prod-build
+make prod-up</code></pre>
+          </div>
+          <div class="step">
+            <h4>Initialize the Database</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>make db-import
+make seed</code></pre>
+          </div>
+          <div class="step">
+            <h4>Access the Application</h4>
+            <p>Open <code>http://localhost:8080</code> in your browser. Log in with the admin credentials from your <code>.env</code> file.</p>
+          </div>
+        </div>
+
+        <!-- ============ Docker Swarm ============ -->
+        <h2 id="docker-swarm">Docker Swarm Deployment</h2>
+
+        <p>For high-availability deployments, use Docker Swarm with the included <code>docker-stack.yml</code>.</p>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Initialize Swarm (if not already)</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>docker swarm init</code></pre>
+          </div>
+          <div class="step">
+            <h4>Create Docker Secrets</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>echo "your_app_secret_here" | docker secret create app_secret -
+echo "your_db_password_here" | docker secret create db_password -
+echo "your_db_root_password" | docker secret create db_root_password -
+echo "your_jwt_secret_here" | docker secret create jwt_secret -</code></pre>
+          </div>
+          <div class="step">
+            <h4>Build and Push Images</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>docker build -t your-registry/shortener-php:latest -f docker/php/Dockerfile .
+docker push your-registry/shortener-php:latest</code></pre>
+          </div>
+          <div class="step">
+            <h4>Deploy the Stack</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>export REGISTRY=your-registry
+export APP_URL=https://yourdomain.com
+docker stack deploy -c docker-stack.yml shortener</code></pre>
+          </div>
+          <div class="step">
+            <h4>Verify Deployment</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>docker stack services shortener
+docker service logs shortener_php</code></pre>
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">Note</div>
+          <p>The stack file expects an external <code>traefik-public</code> network for ingress. Adjust this if you use a different reverse proxy or load balancer.</p>
+        </div>
+
+        <!-- ============ VPS Nginx ============ -->
+        <h2 id="vps-nginx">VPS Deployment with Nginx</h2>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Clone and Install Dependencies</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>cd /var/www
+git clone https://github.com/your-org/url-shortener.git shortener
+cd shortener
+composer install --no-dev --optimize-autoloader</code></pre>
+          </div>
+          <div class="step">
+            <h4>Configure Environment</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>cp .env.example .env
+nano .env  # Set all required values (see Environment Variables section)</code></pre>
+          </div>
+          <div class="step">
+            <h4>Create Nginx Server Block</h4>
+            <p>Create <code>/etc/nginx/sites-available/shortener</code>:</p>
+            <div class="code-header"><span>nginx</span><button class="copy-btn">Copy</button></div>
+            <pre><code>server {
+    listen 80;
+    server_name yourdomain.com;
+    root /var/www/shortener/public;
+    index index.php;
+
+    charset utf-8;
+
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml;
+
+    client_max_body_size 10M;
+
+    location ~* \.(css|js|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location /docs {
+        try_files $uri $uri/ $uri/index.html =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_read_timeout 60s;
+    }
+
+    location ~ /\. { deny all; }
+    location ~* (composer\.(json|lock)|\.env|phinx\.php|phpunit\.xml)$ { deny all; }
+}</code></pre>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>ln -s /etc/nginx/sites-available/shortener /etc/nginx/sites-enabled/
+nginx -t &amp;&amp; systemctl reload nginx</code></pre>
+          </div>
+          <div class="step">
+            <h4>Set Permissions</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>chown -R www-data:www-data /var/www/shortener
+chmod -R 755 /var/www/shortener
+chmod -R 775 /var/www/shortener/tmp
+chmod -R 775 /var/www/shortener/storage
+chmod -R 775 /var/www/shortener/data</code></pre>
+          </div>
+          <div class="step">
+            <h4>Initialize Database and Seed Admin</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>mysql -u root -p shortener &lt; resources/schema/schema.sql
+php bin/console.php app:seed-admin</code></pre>
+          </div>
+          <div class="step">
+            <h4>Set Up Cron Job</h4>
+            <p>Add the cleanup cron to the web server user's crontab:</p>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>crontab -u www-data -e
+# Add the following line:
+* * * * * php /var/www/shortener/bin/cleanup.php</code></pre>
+          </div>
+          <div class="step">
+            <h4>Enable HTTPS (recommended)</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>apt install certbot python3-certbot-nginx
+certbot --nginx -d yourdomain.com</code></pre>
+          </div>
+        </div>
+
+        <!-- ============ VPS Apache ============ -->
+        <h2 id="vps-apache">VPS Deployment with Apache</h2>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Enable Required Modules</h4>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>a2enmod rewrite
+a2enmod headers
+systemctl restart apache2</code></pre>
+          </div>
+          <div class="step">
+            <h4>Clone and Install</h4>
+            <p>Follow the same steps as the Nginx deployment for cloning, installing dependencies, and configuring <code>.env</code>.</p>
+          </div>
+          <div class="step">
+            <h4>Create Virtual Host</h4>
+            <p>Create <code>/etc/apache2/sites-available/shortener.conf</code>:</p>
+            <div class="code-header"><span>apache</span><button class="copy-btn">Copy</button></div>
+            <pre><code>&lt;VirtualHost *:80&gt;
+    ServerName yourdomain.com
+    DocumentRoot /var/www/shortener/public
+
+    &lt;Directory /var/www/shortener/public&gt;
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+
+    Header always set X-Frame-Options "DENY"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    ErrorLog ${APACHE_LOG_DIR}/shortener-error.log
+    CustomLog ${APACHE_LOG_DIR}/shortener-access.log combined
+&lt;/VirtualHost&gt;</code></pre>
+            <div class="code-header"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+            <pre><code>a2ensite shortener.conf
+systemctl reload apache2</code></pre>
+          </div>
+          <div class="step">
+            <h4>Verify .htaccess</h4>
+            <p>The project includes a <code>public/.htaccess</code> file that handles URL rewriting for Apache. Ensure <code>AllowOverride All</code> is set in your virtual host.</p>
+          </div>
+          <div class="step">
+            <h4>Complete Setup</h4>
+            <p>Follow the same permission, database, cron, and HTTPS steps described in the Nginx section above.</p>
+          </div>
+        </div>
+
+        <!-- ============ Environment Variables ============ -->
+        <h2 id="environment-variables">Environment Variables</h2>
+
+        <p>All configuration is managed through environment variables. Copy <code>.env.example</code> to <code>.env</code> and edit as needed.</p>
+
+        <h3>Application</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>APP_NAME</code></td><td><code>MyShortener</code></td><td>No</td><td>Application name displayed in the UI and emails</td></tr>
+            <tr><td><code>APP_URL</code></td><td><code>https://yourdomain.com</code></td><td>Yes</td><td>Public-facing base URL of the application</td></tr>
+            <tr><td><code>APP_URL_MODE</code></td><td><code>ROOT</code></td><td>No</td><td>URL mode: <code>ROOT</code> or <code>PREFIX</code></td></tr>
+            <tr><td><code>APP_SHORT_PREFIX</code></td><td><code>/s</code></td><td>No</td><td>Path prefix for short links (only used in PREFIX mode)</td></tr>
+            <tr><td><code>APP_ENV</code></td><td><code>production</code></td><td>No</td><td>Environment: <code>development</code> or <code>production</code></td></tr>
+            <tr><td><code>APP_SECRET</code></td><td>&mdash;</td><td>Yes</td><td>32-character random secret for CSRF tokens and encryption</td></tr>
+            <tr><td><code>APP_SHORT_CODE_LENGTH</code></td><td><code>6</code></td><td>No</td><td>Length of auto-generated short codes</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Database</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>DB_HOST</code></td><td><code>mysql</code></td><td>Yes</td><td>MySQL server hostname</td></tr>
+            <tr><td><code>DB_PORT</code></td><td><code>3306</code></td><td>No</td><td>MySQL server port</td></tr>
+            <tr><td><code>DB_NAME</code></td><td><code>shortener</code></td><td>Yes</td><td>Database name</td></tr>
+            <tr><td><code>DB_USER</code></td><td><code>shortener</code></td><td>Yes</td><td>Database username</td></tr>
+            <tr><td><code>DB_PASS</code></td><td>&mdash;</td><td>Yes</td><td>Database password</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Authentication (JWT)</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>JWT_SECRET</code></td><td>&mdash;</td><td>Yes</td><td>Secret key for HMAC-SHA256 JWT signing</td></tr>
+            <tr><td><code>JWT_EXPIRY</code></td><td><code>3600</code></td><td>No</td><td>Access token lifetime in seconds (default: 1 hour)</td></tr>
+            <tr><td><code>JWT_REFRESH_EXPIRY</code></td><td><code>2592000</code></td><td>No</td><td>Refresh token lifetime in seconds (default: 30 days)</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="email">Email</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>MAIL_DRIVER</code></td><td><code>smtp</code></td><td>No</td><td>Email driver: <code>smtp</code>, <code>sendgrid</code>, <code>postal</code>, <code>log</code>, or <code>null</code></td></tr>
+            <tr><td><code>MAIL_FROM_ADDRESS</code></td><td><code>noreply@yourdomain.com</code></td><td>Yes</td><td>Sender email address</td></tr>
+            <tr><td><code>MAIL_FROM_NAME</code></td><td><code>MyShortener</code></td><td>No</td><td>Sender display name</td></tr>
+            <tr><td><code>MAIL_HOST</code></td><td><code>smtp.example.com</code></td><td>SMTP only</td><td>SMTP server hostname</td></tr>
+            <tr><td><code>MAIL_PORT</code></td><td><code>587</code></td><td>SMTP only</td><td>SMTP server port</td></tr>
+            <tr><td><code>MAIL_USERNAME</code></td><td>&mdash;</td><td>SMTP only</td><td>SMTP authentication username</td></tr>
+            <tr><td><code>MAIL_PASSWORD</code></td><td>&mdash;</td><td>SMTP only</td><td>SMTP authentication password</td></tr>
+            <tr><td><code>MAIL_ENCRYPTION</code></td><td><code>tls</code></td><td>No</td><td>SMTP encryption: <code>tls</code> or <code>ssl</code></td></tr>
+            <tr><td><code>SENDGRID_API_KEY</code></td><td>&mdash;</td><td>SendGrid only</td><td>SendGrid API key</td></tr>
+            <tr><td><code>POSTAL_API_URL</code></td><td>&mdash;</td><td>Postal only</td><td>Postal server API URL</td></tr>
+            <tr><td><code>POSTAL_API_KEY</code></td><td>&mdash;</td><td>Postal only</td><td>Postal API key</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Features</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>REQUIRE_EMAIL_VERIFY</code></td><td><code>false</code></td><td>No</td><td>Require email verification for new accounts</td></tr>
+            <tr><td><code>ANONYMOUS_SHORTENING</code></td><td><code>true</code></td><td>No</td><td>Allow URL shortening without an account</td></tr>
+            <tr><td><code>RATE_LIMIT_DRIVER</code></td><td><code>db</code></td><td>No</td><td>Rate limiter backend: <code>db</code> or <code>apcu</code></td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="geoip">GeoIP</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>GEOIP_DB_PATH</code></td><td><code>/app/data/GeoLite2-City.mmdb</code></td><td>No</td><td>Path to the MaxMind GeoLite2 City database file</td></tr>
+          </tbody>
+        </table>
+
+        <p>To enable geographic analytics, download the free GeoLite2 City database from <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data">MaxMind</a> and place it at the configured path. You will need to create a free MaxMind account and obtain a license key.</p>
+
+        <h3>Admin</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>ADMIN_EMAIL</code></td><td><code>admin@yourdomain.com</code></td><td>Yes</td><td>Admin user email address (used by seed command)</td></tr>
+            <tr><td><code>ADMIN_PASSWORD</code></td><td>&mdash;</td><td>Yes</td><td>Admin user password (used by seed command)</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Logging</h3>
+        <table class="env-table">
+          <thead>
+            <tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>LOG_LEVEL</code></td><td><code>info</code></td><td>No</td><td>Minimum log level: debug, info, warning, error, critical</td></tr>
+            <tr><td><code>LOG_CHANNEL</code></td><td><code>stack</code></td><td>No</td><td>Log channel: stack, single, daily, stderr, graylog, null</td></tr>
+            <tr><td><code>LOG_DAILY_DAYS</code></td><td><code>14</code></td><td>No</td><td>Days to retain daily rotated log files</td></tr>
+            <tr><td><code>GRAYLOG_HOST</code></td><td>&mdash;</td><td>Graylog only</td><td>Graylog server hostname</td></tr>
+            <tr><td><code>GRAYLOG_PORT</code></td><td><code>12201</code></td><td>Graylog only</td><td>Graylog GELF input port</td></tr>
+            <tr><td><code>GRAYLOG_TRANSPORT</code></td><td><code>udp</code></td><td>Graylog only</td><td>Transport protocol: <code>udp</code> or <code>tcp</code></td></tr>
+            <tr><td><code>GRAYLOG_FACILITY</code></td><td><code>shortener</code></td><td>No</td><td>GELF facility name for filtering in Graylog</td></tr>
+          </tbody>
+        </table>
+
+        <!-- ============ Cron Jobs ============ -->
+        <h2 id="cron">Cron Jobs</h2>
+
+        <p>MyShortener requires one scheduled task for housekeeping:</p>
+
+        <div class="code-header"><span>Crontab</span><button class="copy-btn">Copy</button></div>
+        <pre><code>* * * * * php /path/to/bin/cleanup.php</code></pre>
+
+        <p>The cleanup command handles:</p>
+        <ul>
+          <li>Disabling expired links</li>
+          <li>Disabling links that have reached their click cap</li>
+          <li>Purging old Twig template cache files</li>
+        </ul>
+
+        <p>In Docker, the cleanup runs automatically via the built-in cron setup in the PHP container.</p>
+
+        <!-- ============ Security Hardening ============ -->
+        <h2 id="security">Security Hardening</h2>
+
+        <p>MyShortener implements several security measures out of the box. For production deployments, verify the following:</p>
+
+        <ul>
+          <li><strong>HTTPS</strong> &mdash; Always serve the application over HTTPS. Use Let's Encrypt (certbot) for free TLS certificates.</li>
+          <li><strong>Secrets</strong> &mdash; Use strong, unique values for <code>APP_SECRET</code>, <code>JWT_SECRET</code>, and <code>DB_PASS</code>. In Docker Swarm, store these as Docker secrets instead of environment variables.</li>
+          <li><strong>File Permissions</strong> &mdash; Ensure <code>tmp/</code>, <code>storage/</code>, and <code>data/</code> are writable by the web server but not publicly accessible.</li>
+          <li><strong>Security Headers</strong> &mdash; The Nginx config includes X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, and Referrer-Policy headers.</li>
+          <li><strong>Sensitive Files</strong> &mdash; The Nginx config blocks direct access to <code>.env</code>, <code>composer.json</code>, <code>phinx.php</code>, and <code>phpunit.xml</code>.</li>
+          <li><strong>Rate Limiting</strong> &mdash; Enabled on authentication, link creation, and password-protected link attempts.</li>
+          <li><strong>Database</strong> &mdash; All queries use PDO prepared statements. Never use the <code>root</code> MySQL user for the application.</li>
+        </ul>
+
+        <!-- Page Nav -->
+        <div class="page-nav">
+          <a href="features.html">
+            <span class="label">Previous</span>
+            <span class="title">Features</span>
+          </a>
+          <a href="changelog.html" class="next">
+            <span class="label">Next</span>
+            <span class="title">Changelog</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/docs.js"></script>
+</body>
+</html>

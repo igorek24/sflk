@@ -1,0 +1,13 @@
+{% extends "emails/layout.twig" %}
+
+{% block title %}Test Email - {{ app_name|default('Snip') }}{% endblock %}
+
+{% block content %}
+<h1>Test Email</h1>
+
+<p>This is a test email from {{ app_name|default('Snip') }}.</p>
+
+<p>If you received this message, your email configuration is working correctly.</p>
+
+<p class="muted">Sent to: {{ to }}</p>
+{% endblock %}

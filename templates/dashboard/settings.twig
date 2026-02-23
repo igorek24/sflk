@@ -1,0 +1,245 @@
+{% extends "layout/dashboard.twig" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">Settings</h1>
+</div>
+
+<div class="settings-sections">
+    {# Profile Section #}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Profile</h2>
+        </div>
+        <div class="card__body">
+            <form action="/dashboard/settings" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+                <div class="form-group">
+                    <label class="form-label">Avatar</label>
+                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                        {% if user.avatar_url is defined and user.avatar_url %}
+                            <img
+                                src="{{ user.avatar_url }}"
+                                alt="Current avatar"
+                                style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover;"
+                            >
+                        {% else %}
+                            <span class="topbar__avatar" style="width: 64px; height: 64px; font-size: 1.5rem; display: inline-flex; align-items: center; justify-content: center;">{{ user.username|default('U')|first|upper }}</span>
+                        {% endif %}
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/gif,image/webp">
+                            {% if user.avatar_path is defined and user.avatar_path %}
+                                <div>
+                                    <input type="hidden" name="remove_avatar" value="0" id="remove-avatar-input">
+                                    <button type="button" class="btn btn--danger btn--sm" id="remove-avatar-btn">Remove Avatar</button>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p class="text-muted" style="font-size: 0.85rem;">Max 2 MB. JPEG, PNG, GIF, or WebP.</p>
+                </div>
+
+                <div class="form-group">
+                    <input type="hidden" name="disable_gravatar" value="0">
+                    <div class="toggle-row">
+                        <label for="disable_gravatar" class="form-label">Disable Gravatar</label>
+                        <label class="toggle">
+                            <input
+                                type="checkbox"
+                                id="disable_gravatar"
+                                name="disable_gravatar"
+                                value="1"
+                                {{ user.disable_gravatar is defined and user.disable_gravatar ? 'checked' : '' }}
+                            >
+                            <span class="toggle__slider"></span>
+                        </label>
+                    </div>
+                    <p class="form-hint">When no custom avatar is uploaded, your <a href="https://gravatar.com" target="_blank" rel="noopener">Gravatar</a> is shown by default. Disable to show initials instead.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="username" class="form-label">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="input{{ flash.errors.username is defined ? ' input--error' : '' }}"
+                        value="{{ flash.old.username|default(user.username|default('')) }}"
+                        required
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.username is defined %}
+                        {% for error in flash.errors.username %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="input{{ flash.errors.email is defined ? ' input--error' : '' }}"
+                        value="{{ flash.old.email|default(user.email|default('')) }}"
+                        required
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.email is defined %}
+                        {% for error in flash.errors.email %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">Update Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# Change Password Section #}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Change Password</h2>
+        </div>
+        <div class="card__body">
+            <form action="/dashboard/settings" method="post">
+                <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+                <div class="form-group">
+                    <label for="current_password" class="form-label">Current Password</label>
+                    <input
+                        type="password"
+                        id="current_password"
+                        name="current_password"
+                        class="input{{ flash.errors.current_password is defined ? ' input--error' : '' }}"
+                        required
+                        autocomplete="current-password"
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.current_password is defined %}
+                        {% for error in flash.errors.current_password %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="new_password" class="form-label">New Password</label>
+                    <input
+                        type="password"
+                        id="new_password"
+                        name="new_password"
+                        class="input{{ flash.errors.new_password is defined ? ' input--error' : '' }}"
+                        required
+                        autocomplete="new-password"
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.new_password is defined %}
+                        {% for error in flash.errors.new_password %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password" class="form-label">Confirm New Password</label>
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        class="input{{ flash.errors.confirm_password is defined ? ' input--error' : '' }}"
+                        required
+                        autocomplete="new-password"
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.confirm_password is defined %}
+                        {% for error in flash.errors.confirm_password %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">Change Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# Danger Zone #}
+    <div class="card card--danger">
+        <div class="card__header">
+            <h2 class="card__title">Danger Zone</h2>
+        </div>
+        <div class="card__body">
+            <p class="text-muted">Permanently delete your account and all associated data. This action cannot be undone.</p>
+            <button type="button" class="btn btn--danger" id="delete-account-btn">Delete Account</button>
+        </div>
+    </div>
+</div>
+
+{# Delete Account Confirmation Modal #}
+<div class="modal-overlay" id="delete-modal" style="display: none;">
+    <div class="modal">
+        <div class="modal__header">
+            <h3 class="modal__title">Delete Account</h3>
+            <button type="button" class="modal__close" id="delete-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal__body">
+            <p>Are you sure you want to delete your account? This will permanently remove:</p>
+            <ul>
+                <li>All your shortened links</li>
+                <li>All analytics data</li>
+                <li>All API keys</li>
+                <li>Your account information</li>
+            </ul>
+            <p><strong>This action cannot be undone.</strong></p>
+        </div>
+        <div class="modal__footer">
+            <form action="/dashboard/settings" method="post">
+                <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                <button type="button" class="btn btn--ghost" id="delete-modal-cancel">Cancel</button>
+                <button type="submit" class="btn btn--danger">Yes, Delete My Account</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var removeAvatarBtn = document.getElementById('remove-avatar-btn');
+        if (removeAvatarBtn) {
+            removeAvatarBtn.addEventListener('click', function () {
+                document.getElementById('remove-avatar-input').value = '1';
+                removeAvatarBtn.closest('form').submit();
+            });
+        }
+
+        var deleteBtn = document.getElementById('delete-account-btn');
+        var modal = document.getElementById('delete-modal');
+        var closeBtn = document.getElementById('delete-modal-close');
+        var cancelBtn = document.getElementById('delete-modal-cancel');
+
+        function showModal() { modal.style.display = 'flex'; }
+        function hideModal() { modal.style.display = 'none'; }
+
+        if (deleteBtn) deleteBtn.addEventListener('click', showModal);
+        if (closeBtn) closeBtn.addEventListener('click', hideModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', hideModal);
+
+        if (modal) {
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) hideModal();
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,293 @@
+{% extends "layout/dashboard.twig" %}
+
+{% block title %}Analytics - {{ url.title|default(url.custom_alias|default(url.short_code)) }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">{{ url.title|default(url.custom_alias|default(url.short_code)) }}</h1>
+        <p class="page-header__subtitle">
+            <a href="{{ url.short_url }}" class="link link--primary" target="_blank" rel="noopener">{{ url.short_url }}</a>
+            &rarr;
+            <span class="text-muted" title="{{ url.original_url }}">{{ url.original_url|length > 60 ? url.original_url[:60] ~ '...' : url.original_url }}</span>
+        </p>
+    </div>
+    <a href="/dashboard/links" class="btn btn--ghost">&larr; Back to Links</a>
+</div>
+
+<div class="period-tabs">
+    <a href="?period=7d" class="period-tabs__tab{{ period|default('7d') == '7d' ? ' period-tabs__tab--active' : '' }}">7d</a>
+    <a href="?period=30d" class="period-tabs__tab{{ period|default('') == '30d' ? ' period-tabs__tab--active' : '' }}">30d</a>
+    <a href="?period=90d" class="period-tabs__tab{{ period|default('') == '90d' ? ' period-tabs__tab--active' : '' }}">90d</a>
+    <a href="?period=all" class="period-tabs__tab{{ period|default('') == 'all' ? ' period-tabs__tab--active' : '' }}">All Time</a>
+</div>
+
+<div class="stats-grid stats-grid--compact">
+    <div class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">&#128200;</div>
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.totalClicks|default(0) }}</span>
+            <span class="stat-card__label">Total Clicks</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">&#9823;</div>
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.uniqueClicks|default(0) }}</span>
+            <span class="stat-card__label">Unique Clicks</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card__header">
+        <h2 class="card__title">Clicks Over Time</h2>
+    </div>
+    <div class="card__body">
+        <canvas id="clicksOverTime" height="250"></canvas>
+    </div>
+</div>
+
+<div class="analytics-grid">
+    <div class="analytics-grid__left">
+        <div class="card">
+            <div class="card__header">
+                <h2 class="card__title">Top Referrers</h2>
+            </div>
+            <div class="card__body">
+                <canvas id="referrersChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card__header">
+                <h2 class="card__title">Country Breakdown</h2>
+            </div>
+            <div class="card__body">
+                {% if stats.countries|default([])|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table--compact">
+                            <thead>
+                                <tr>
+                                    <th>Country</th>
+                                    <th>Clicks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for country in stats.countries %}
+                                    <tr>
+                                        <td>{{ country.flag|default('') }} {{ country.name }}</td>
+                                        <td>{{ country.count }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No country data available yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="analytics-grid__right">
+        <div class="card">
+            <div class="card__header">
+                <h2 class="card__title">Device Type</h2>
+            </div>
+            <div class="card__body">
+                <canvas id="devicesChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card__header">
+                <h2 class="card__title">Browser Breakdown</h2>
+            </div>
+            <div class="card__body">
+                <canvas id="browsersChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card__header">
+                <h2 class="card__title">OS Breakdown</h2>
+            </div>
+            <div class="card__body">
+                <canvas id="osChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card__header">
+        <h2 class="card__title">Recent Clicks</h2>
+    </div>
+    <div class="card__body">
+        {% if recentClicks|default([])|length > 0 %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Country</th>
+                            <th>Device</th>
+                            <th>Browser</th>
+                            <th>Referrer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for click in recentClicks %}
+                            <tr>
+                                <td>{{ click.clicked_at|date('M d, Y H:i') }}</td>
+                                <td>{{ click.country|default('Unknown') }}</td>
+                                <td>{{ click.device_type|default('Unknown') }}</td>
+                                <td>{{ click.browser|default('Unknown') }}</td>
+                                <td class="text-truncate" title="{{ click.referer|default('Direct') }}">
+                                    {{ click.referer|default('Direct')|length > 40 ? click.referer|default('Direct')[:40] ~ '...' : click.referer|default('Direct') }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted">No click data available yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var chartColors = ['#01A2FD', '#22d3ee', '#f59e0b', '#ef4444', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6'];
+        var gridColor = 'rgba(255,255,255,0.06)';
+        var tickColor = '#94a3b8';
+
+        // Clicks Over Time
+        var clicksData = {{ stats.clicksOverTime|default([])|json_encode|raw }};
+        new Chart(document.getElementById('clicksOverTime'), {
+            type: 'line',
+            data: {
+                labels: clicksData.map(function (d) { return d.date; }),
+                datasets: [{
+                    label: 'Clicks',
+                    data: clicksData.map(function (d) { return d.clicks; }),
+                    borderColor: '#01A2FD',
+                    backgroundColor: 'rgba(1, 162, 253, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: gridColor }, ticks: { color: tickColor } },
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } }
+                }
+            }
+        });
+
+        // Top Referrers
+        var referrersData = {{ stats.referrers|default([])|json_encode|raw }};
+        new Chart(document.getElementById('referrersChart'), {
+            type: 'bar',
+            data: {
+                labels: referrersData.map(function (d) { return d.referrer || 'Direct'; }),
+                datasets: [{
+                    label: 'Clicks',
+                    data: referrersData.map(function (d) { return d.count; }),
+                    backgroundColor: '#01A2FD',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } },
+                    y: { grid: { display: false }, ticks: { color: tickColor } }
+                }
+            }
+        });
+
+        // Device Type
+        var devicesData = {{ stats.devices|default([])|json_encode|raw }};
+        new Chart(document.getElementById('devicesChart'), {
+            type: 'doughnut',
+            data: {
+                labels: devicesData.map(function (d) { return d.device; }),
+                datasets: [{
+                    data: devicesData.map(function (d) { return d.count; }),
+                    backgroundColor: chartColors.slice(0, devicesData.length),
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: tickColor, padding: 16 } }
+                }
+            }
+        });
+
+        // Browser Breakdown
+        var browsersData = {{ stats.browsers|default([])|json_encode|raw }};
+        new Chart(document.getElementById('browsersChart'), {
+            type: 'bar',
+            data: {
+                labels: browsersData.map(function (d) { return d.browser; }),
+                datasets: [{
+                    label: 'Clicks',
+                    data: browsersData.map(function (d) { return d.count; }),
+                    backgroundColor: '#22d3ee',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: tickColor } },
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } }
+                }
+            }
+        });
+
+        // OS Breakdown
+        var osData = {{ stats.os|default([])|json_encode|raw }};
+        new Chart(document.getElementById('osChart'), {
+            type: 'bar',
+            data: {
+                labels: osData.map(function (d) { return d.os; }),
+                datasets: [{
+                    label: 'Clicks',
+                    data: osData.map(function (d) { return d.count; }),
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: tickColor } },
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,354 @@
+{% extends "layout/dashboard.twig" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">Dashboard Overview</h1>
+</div>
+
+{# ── Primary Stats ─────────────────────────────────────── #}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">&#128279;</div>
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.totalLinks|default(0) }}</span>
+            <span class="stat-card__label">Total Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">&#128200;</div>
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.totalClicks|default(0) }}</span>
+            <span class="stat-card__label">Total Clicks</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">&#128101;</div>
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.uniqueVisitors|default(0) }}</span>
+            <span class="stat-card__label">Unique Visitors</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">&#9889;</div>
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.clicksToday|default(0) }}</span>
+            <span class="stat-card__label">Clicks Today</span>
+        </div>
+    </div>
+</div>
+
+{# ── Secondary Stats ───────────────────────────────────── #}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.activeLinks|default(0) }}</span>
+            <span class="stat-card__label">Active Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.expiredLinks|default(0) }}</span>
+            <span class="stat-card__label">Expired Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.disabledLinks|default(0) }}</span>
+            <span class="stat-card__label">Disabled Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.clicksLast7DaysTotal|default(0) }}<span class="stat-card__secondary"> / {{ stats.clicksLast30DaysTotal|default(0) }}</span></span>
+            <span class="stat-card__label">Clicks 7d / 30d</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.activeApiKeys|default(0) }}</span>
+            <span class="stat-card__label">API Keys</span>
+        </div>
+    </div>
+</div>
+
+{# ── Clicks Chart (30 days) ────────────────────────────── #}
+<div class="dashboard-grid">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Clicks Over Last 30 Days</h2>
+        </div>
+        <div class="card__body">
+            <canvas id="clicksChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+{# ── Device + Browser Charts ───────────────────────────── #}
+{% set has_devices = stats.deviceBreakdown|default([])|length > 0 %}
+{% set has_browsers = stats.browserBreakdown|default([])|length > 0 %}
+{% if has_devices or has_browsers %}
+<div class="dashboard-grid dashboard-grid--2col">
+    {% if has_devices %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Devices</h2>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="deviceChart" height="220"></canvas>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if has_browsers %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Browsers</h2>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="browserChart" height="220"></canvas>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{# ── Top Referrers + Country Breakdown ──────────────────── #}
+{% set has_referrers = stats.topReferrers|default([])|length > 0 %}
+{% set has_countries = stats.countryBreakdown|default([])|length > 0 %}
+{% if has_referrers or has_countries %}
+<div class="dashboard-grid dashboard-grid--2col">
+    {% if has_referrers %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Top Referrers</h2>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Clicks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ref in stats.topReferrers %}
+                            <tr>
+                                <td class="text-truncate" title="{{ ref.referer }}">{{ ref.referer }}</td>
+                                <td><span class="badge badge--neutral">{{ ref.count }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if has_countries %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Countries</h2>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>Country</th>
+                            <th>Clicks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in stats.countryBreakdown %}
+                            <tr>
+                                <td>
+                                    {% if c.country_code %}
+                                        <span title="{{ c.country_name }}">{{ c.country_code }}</span>
+                                        <span class="text-muted text-sm">{{ c.country_name }}</span>
+                                    {% else %}
+                                        <span class="text-muted">Unknown</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge badge--neutral">{{ c.count }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{# ── Top Performing Links ──────────────────────────────── #}
+<div class="dashboard-grid">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Top Performing Links</h2>
+        </div>
+        <div class="card__body">
+            {% if stats.topLinks|default([])|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Short Code</th>
+                                <th>Original URL</th>
+                                <th>Domain</th>
+                                <th>Clicks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for link in stats.topLinks %}
+                                <tr>
+                                    <td>
+                                        <a href="/{{ link.custom_alias|default(link.short_code) }}" class="link link--primary" target="_blank" rel="noopener">
+                                            {{ link.custom_alias|default(link.short_code) }}
+                                        </a>
+                                    </td>
+                                    <td class="text-truncate" title="{{ link.original_url }}">
+                                        {{ link.original_url|length > 50 ? link.original_url[:50] ~ '...' : link.original_url }}
+                                    </td>
+                                    <td>
+                                        {% if link.domain_name %}
+                                            <span class="text-sm">{{ link.domain_name }}</span>
+                                        {% else %}
+                                            <span class="text-muted text-sm">default</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge badge--neutral">{{ link.click_count }}</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty-state">No links yet. <a href="/dashboard/links/create" class="link link--primary">Create your first short link!</a></p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var gridColor = 'rgba(255,255,255,0.06)';
+        var tickColor = '#94a3b8';
+        var chartColors = ['#01A2FD', '#22d3ee', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#6366F1'];
+
+        {# ── Clicks Line Chart ──────────────────────────── #}
+        var ctx = document.getElementById('clicksChart');
+        if (ctx) {
+            var chartData = {{ stats.clicksLast30Days|default([])|json_encode|raw }};
+            var labels = chartData.map(function (item) { return item.date; });
+            var values = chartData.map(function (item) { return item.clicks; });
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Clicks',
+                        data: values,
+                        borderColor: '#01A2FD',
+                        backgroundColor: 'rgba(1, 162, 253, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#01A2FD',
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, maxTicksLimit: 10 }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, precision: 0 }
+                        }
+                    }
+                }
+            });
+        }
+
+        {# ── Device Doughnut Chart ──────────────────────── #}
+        var deviceCtx = document.getElementById('deviceChart');
+        if (deviceCtx) {
+            var deviceData = {{ stats.deviceBreakdown|default([])|json_encode|raw }};
+            new Chart(deviceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: deviceData.map(function (d) { return d.device_type; }),
+                    datasets: [{
+                        data: deviceData.map(function (d) { return d.count; }),
+                        backgroundColor: chartColors.slice(0, deviceData.length),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: tickColor, padding: 16, font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        {# ── Browser Bar Chart ──────────────────────────── #}
+        var browserCtx = document.getElementById('browserChart');
+        if (browserCtx) {
+            var browserData = {{ stats.browserBreakdown|default([])|json_encode|raw }};
+            new Chart(browserCtx, {
+                type: 'bar',
+                data: {
+                    labels: browserData.map(function (b) { return b.browser; }),
+                    datasets: [{
+                        label: 'Clicks',
+                        data: browserData.map(function (b) { return b.count; }),
+                        backgroundColor: chartColors.slice(0, browserData.length),
+                        borderWidth: 0,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, precision: 0 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: tickColor }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+# Apache rewrite rules for URL Shortener
+# Redirects all requests to public/index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Redirect to public directory
+    RewriteRule ^$ public/ [L]
+    RewriteRule (.*) public/$1 [L]
+</IfModule>

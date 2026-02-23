@@ -1,0 +1,697 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}Site Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">Site Settings</h1>
+</div>
+
+<form action="/admin/settings" method="post">
+    <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+    <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+    <div class="admin-grid admin-grid--2col">
+        {# ══ Left Column: General Settings ══════════════════ #}
+        <div class="settings-sections">
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Application</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label for="app_url" class="form-label">App URL</label>
+                        <input
+                            type="url"
+                            id="app_url"
+                            name="app_url"
+                            class="input"
+                            value="{{ settings.app_url|default(app_url) }}"
+                            placeholder="https://example.com"
+                        >
+                        <p class="form-hint">The public base URL of this application (no trailing slash).</p>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-group--half">
+                            <label for="app_url_mode" class="form-label">URL Mode</label>
+                            <select id="app_url_mode" name="app_url_mode" class="input">
+                                <option value="ROOT" {{ settings.app_url_mode|default('ROOT') == 'ROOT' ? 'selected' : '' }}>ROOT</option>
+                                <option value="PREFIX" {{ settings.app_url_mode|default('ROOT') == 'PREFIX' ? 'selected' : '' }}>PREFIX</option>
+                            </select>
+                            <p class="form-hint">ROOT: short URLs at domain root. PREFIX: under a prefix path.</p>
+                        </div>
+
+                        <div class="form-group form-group--half">
+                            <label for="app_short_prefix" class="form-label">Short URL Prefix</label>
+                            <input
+                                type="text"
+                                id="app_short_prefix"
+                                name="app_short_prefix"
+                                class="input"
+                                value="{{ settings.app_short_prefix|default('/s') }}"
+                                placeholder="/s"
+                            >
+                            <p class="form-hint">Only used in PREFIX mode (e.g. /s).</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="site_name" class="form-label">Site Name</label>
+                        <input
+                            type="text"
+                            id="site_name"
+                            name="site_name"
+                            class="input"
+                            value="{{ settings.site_name|default('Snip') }}"
+                            required
+                        >
+                        <p class="form-hint">The brand name displayed in headers, sidebar, footer, and emails.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="site_tagline" class="form-label">Tagline</label>
+                        <input
+                            type="text"
+                            id="site_tagline"
+                            name="site_tagline"
+                            class="input"
+                            value="{{ settings.site_tagline|default('URL Shortener') }}"
+                        >
+                        <p class="form-hint">Shown in the browser title bar and login page subtitle. Leave empty to hide.</p>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-group--half">
+                            <label for="short_code_length" class="form-label">Short Code Length</label>
+                            <input
+                                type="number"
+                                id="short_code_length"
+                                name="short_code_length"
+                                class="input"
+                                value="{{ settings.short_code_length|default(6) }}"
+                                min="4"
+                                max="10"
+                                required
+                            >
+                            <p class="form-hint">Length of auto-generated short codes (4-10).</p>
+                        </div>
+
+                        <div class="form-group form-group--half">
+                            <label for="max_custom_alias_length" class="form-label">Max Custom Alias Length</label>
+                            <input
+                                type="number"
+                                id="max_custom_alias_length"
+                                name="max_custom_alias_length"
+                                class="input"
+                                value="{{ settings.max_custom_alias_length|default(32) }}"
+                                min="4"
+                                required
+                            >
+                            <p class="form-hint">Maximum characters allowed for custom aliases.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Link Behaviour</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <label for="anonymous_shortening" class="form-label">Anonymous Shortening</label>
+                            <label class="toggle">
+                                <input
+                                    type="checkbox"
+                                    id="anonymous_shortening"
+                                    name="anonymous_shortening"
+                                    value="1"
+                                    {{ settings.anonymous_shortening|default(false) ? 'checked' : '' }}
+                                >
+                                <span class="toggle__slider"></span>
+                            </label>
+                        </div>
+                        <p class="form-hint">Allow non-logged-in users to create short links from the homepage.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="anonymous_link_expiry_days" class="form-label">Anonymous Link Expiry (Days)</label>
+                        <input
+                            type="number"
+                            id="anonymous_link_expiry_days"
+                            name="anonymous_link_expiry_days"
+                            class="input"
+                            value="{{ settings.anonymous_link_expiry_days|default(30) }}"
+                            min="1"
+                            max="365"
+                            required
+                        >
+                        <p class="form-hint">Anonymous links auto-expire after this many days. Default: 30.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <label for="force_custom_alias_expiry" class="form-label">Force Custom Alias Expiry</label>
+                            <label class="toggle">
+                                <input
+                                    type="checkbox"
+                                    id="force_custom_alias_expiry"
+                                    name="force_custom_alias_expiry"
+                                    value="1"
+                                    {{ settings.force_custom_alias_expiry|default(false) ? 'checked' : '' }}
+                                >
+                                <span class="toggle__slider"></span>
+                            </label>
+                        </div>
+                        <p class="form-hint">When enabled, links with custom aliases are forced to expire after the number of days below.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="custom_alias_expiry_days" class="form-label">Custom Alias Expiry (Days)</label>
+                        <input
+                            type="number"
+                            id="custom_alias_expiry_days"
+                            name="custom_alias_expiry_days"
+                            class="input"
+                            value="{{ settings.custom_alias_expiry_days|default(90) }}"
+                            min="1"
+                            max="3650"
+                        >
+                        <p class="form-hint">Custom alias links expire after this many days (only when forced). Default: 90.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <label for="maintenance_mode" class="form-label">Maintenance Mode</label>
+                            <label class="toggle">
+                                <input
+                                    type="checkbox"
+                                    id="maintenance_mode"
+                                    name="maintenance_mode"
+                                    value="1"
+                                    {{ settings.maintenance_mode|default(false) ? 'checked' : '' }}
+                                >
+                                <span class="toggle__slider"></span>
+                            </label>
+                        </div>
+                        <p class="form-hint">When enabled, only admins can access the site. All other users see a maintenance page.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Rate Limiting</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label for="api_daily_limit" class="form-label">API Daily Limit</label>
+                        <input
+                            type="number"
+                            id="api_daily_limit"
+                            name="api_daily_limit"
+                            class="input"
+                            value="{{ settings.api_daily_limit|default(500) }}"
+                            min="1"
+                            required
+                        >
+                        <p class="form-hint">Maximum API requests per day for non-admin users. Admin users are unlimited.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Logging</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-row">
+                        <div class="form-group form-group--half">
+                            <label for="log_level" class="form-label">Log Level</label>
+                            <select id="log_level" name="log_level" class="input">
+                                {% for lvl in ['debug', 'info', 'notice', 'warning', 'error', 'critical'] %}
+                                    <option value="{{ lvl }}" {{ settings.log_level|default('info') == lvl ? 'selected' : '' }}>{{ lvl|capitalize }}</option>
+                                {% endfor %}
+                            </select>
+                            <p class="form-hint">Minimum severity level to record.</p>
+                        </div>
+
+                        <div class="form-group form-group--half">
+                            <label for="log_channel" class="form-label">Log Channel</label>
+                            <select id="log_channel" name="log_channel" class="input">
+                                {% for ch, label in {stack: 'Stack (multi)', single: 'Single file', daily: 'Daily rotation', stderr: 'Stderr', graylog: 'Graylog', 'null': 'Null (discard)'} %}
+                                    <option value="{{ ch }}" {{ settings.log_channel|default('stack') == ch ? 'selected' : '' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <p class="form-hint">Where log entries are written.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="log_daily_days" class="form-label">Daily Retention (Days)</label>
+                        <input
+                            type="number"
+                            id="log_daily_days"
+                            name="log_daily_days"
+                            class="input"
+                            value="{{ settings.log_daily_days|default(14) }}"
+                            min="1"
+                            max="365"
+                        >
+                        <p class="form-hint">Number of days to keep daily rotated log files.</p>
+                    </div>
+
+                    <fieldset style="border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.25rem; margin-top: 0.5rem;">
+                        <legend style="font-weight: 600; padding: 0 0.5rem; font-size: 0.875rem; color: var(--text-secondary);">Graylog / GELF</legend>
+
+                        <div class="form-row">
+                            <div class="form-group form-group--half">
+                                <label for="graylog_host" class="form-label">Host</label>
+                                <input
+                                    type="text"
+                                    id="graylog_host"
+                                    name="graylog_host"
+                                    class="input"
+                                    value="{{ settings.graylog_host|default('') }}"
+                                    placeholder="graylog.example.com"
+                                >
+                            </div>
+
+                            <div class="form-group form-group--half">
+                                <label for="graylog_port" class="form-label">Port</label>
+                                <input
+                                    type="number"
+                                    id="graylog_port"
+                                    name="graylog_port"
+                                    class="input"
+                                    value="{{ settings.graylog_port|default(12201) }}"
+                                    min="1"
+                                    max="65535"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group form-group--half">
+                                <label for="graylog_transport" class="form-label">Transport</label>
+                                <select id="graylog_transport" name="graylog_transport" class="input">
+                                    <option value="udp" {{ settings.graylog_transport|default('udp') == 'udp' ? 'selected' : '' }}>UDP</option>
+                                    <option value="tcp" {{ settings.graylog_transport|default('udp') == 'tcp' ? 'selected' : '' }}>TCP</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group form-group--half">
+                                <label for="graylog_facility" class="form-label">Facility</label>
+                                <input
+                                    type="text"
+                                    id="graylog_facility"
+                                    name="graylog_facility"
+                                    class="input"
+                                    value="{{ settings.graylog_facility|default('shortener') }}"
+                                >
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+
+        {# ══ Right Column: Email Configuration ══════════════ #}
+        <div class="settings-sections">
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Email Configuration</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label for="mail_driver" class="form-label">Mail Driver</label>
+                        <select id="mail_driver" name="mail_driver" class="input">
+                            <option value="log" {{ settings.mail_driver|default('log') == 'log' ? 'selected' : '' }}>Log (no sending)</option>
+                            <option value="smtp" {{ settings.mail_driver|default('log') == 'smtp' ? 'selected' : '' }}>SMTP</option>
+                            <option value="postal" {{ settings.mail_driver|default('log') == 'postal' ? 'selected' : '' }}>Postal (API)</option>
+                            <option value="postal-smtp" {{ settings.mail_driver|default('log') == 'postal-smtp' ? 'selected' : '' }}>Postal (SMTP)</option>
+                            <option value="sendgrid" {{ settings.mail_driver|default('log') == 'sendgrid' ? 'selected' : '' }}>SendGrid</option>
+                            <option value="null" {{ settings.mail_driver|default('log') == 'null' ? 'selected' : '' }}>Null (discard)</option>
+                        </select>
+                        <p class="form-hint">How emails are dispatched. "Log" only writes to the log file.</p>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-group--half">
+                            <label for="mail_from_address" class="form-label">From Address</label>
+                            <input
+                                type="email"
+                                id="mail_from_address"
+                                name="mail_from_address"
+                                class="input"
+                                value="{{ settings.mail_from_address|default('noreply@localhost') }}"
+                            >
+                            <p class="form-hint">The sender email address for outgoing mail.</p>
+                        </div>
+
+                        <div class="form-group form-group--half">
+                            <label for="mail_from_name" class="form-label">From Name</label>
+                            <input
+                                type="text"
+                                id="mail_from_name"
+                                name="mail_from_name"
+                                class="input"
+                                value="{{ settings.mail_from_name|default(settings.site_name|default('Snip')) }}"
+                            >
+                            <p class="form-hint">The sender display name for outgoing mail.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <label for="require_email_verify" class="form-label">Require Email Verification</label>
+                            <label class="toggle">
+                                <input
+                                    type="checkbox"
+                                    id="require_email_verify"
+                                    name="require_email_verify"
+                                    value="1"
+                                    {{ settings.require_email_verify|default(false) ? 'checked' : '' }}
+                                >
+                                <span class="toggle__slider"></span>
+                            </label>
+                        </div>
+                        <p class="form-hint">When enabled, new users must verify their email before they can log in.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Postal</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label for="postal_api_url" class="form-label">Postal API URL</label>
+                        <input
+                            type="text"
+                            id="postal_api_url"
+                            name="postal_api_url"
+                            class="input"
+                            value="{{ settings.postal_api_url|default('') }}"
+                            placeholder="https://postal.example.com"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="postal_api_key" class="form-label">Postal API Key</label>
+                        <input
+                            type="password"
+                            id="postal_api_key"
+                            name="postal_api_key"
+                            class="input"
+                            value="{{ settings.postal_api_key|default('') }}"
+                            autocomplete="off"
+                        >
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">SMTP</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-row">
+                        <div class="form-group form-group--half">
+                            <label for="smtp_host" class="form-label">Host</label>
+                            <input
+                                type="text"
+                                id="smtp_host"
+                                name="smtp_host"
+                                class="input"
+                                value="{{ settings.smtp_host|default('') }}"
+                                placeholder="smtp.example.com"
+                            >
+                        </div>
+
+                        <div class="form-group form-group--half">
+                            <label for="smtp_port" class="form-label">Port</label>
+                            <input
+                                type="number"
+                                id="smtp_port"
+                                name="smtp_port"
+                                class="input"
+                                value="{{ settings.smtp_port|default(587) }}"
+                                min="1"
+                                max="65535"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group form-group--half">
+                            <label for="smtp_username" class="form-label">Username</label>
+                            <input
+                                type="text"
+                                id="smtp_username"
+                                name="smtp_username"
+                                class="input"
+                                value="{{ settings.smtp_username|default('') }}"
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="form-group form-group--half">
+                            <label for="smtp_password" class="form-label">Password</label>
+                            <input
+                                type="password"
+                                id="smtp_password"
+                                name="smtp_password"
+                                class="input"
+                                value="{{ settings.smtp_password|default('') }}"
+                                autocomplete="off"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="smtp_encryption" class="form-label">Encryption</label>
+                        <select id="smtp_encryption" name="smtp_encryption" class="input">
+                            <option value="tls" {{ settings.smtp_encryption|default('tls') == 'tls' ? 'selected' : '' }}>TLS</option>
+                            <option value="ssl" {{ settings.smtp_encryption|default('tls') == 'ssl' ? 'selected' : '' }}>SSL</option>
+                            <option value="none" {{ settings.smtp_encryption|default('tls') == 'none' ? 'selected' : '' }}>None</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <label for="smtp_verify_peer" class="form-label">Verify TLS Certificate</label>
+                            <label class="toggle">
+                                <input
+                                    type="checkbox"
+                                    id="smtp_verify_peer"
+                                    name="smtp_verify_peer"
+                                    value="1"
+                                    {{ settings.smtp_verify_peer|default('1') == '1' ? 'checked' : '' }}
+                                >
+                                <span class="toggle__slider"></span>
+                            </label>
+                        </div>
+                        <p class="form-hint">Verify the SMTP server's TLS certificate. Disable only for testing.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="toggle-row">
+                            <label for="smtp_allow_self_signed" class="form-label">Allow Self-Signed Certificates</label>
+                            <label class="toggle">
+                                <input
+                                    type="checkbox"
+                                    id="smtp_allow_self_signed"
+                                    name="smtp_allow_self_signed"
+                                    value="1"
+                                    {{ settings.smtp_allow_self_signed|default('0') == '1' ? 'checked' : '' }}
+                                >
+                                <span class="toggle__slider"></span>
+                            </label>
+                        </div>
+                        <p class="form-hint">Accept self-signed TLS certificates from the SMTP server.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">SendGrid</h2>
+                </div>
+                <div class="card__body">
+                    <div class="form-group">
+                        <label for="sendgrid_api_key" class="form-label">SendGrid API Key</label>
+                        <input
+                            type="password"
+                            id="sendgrid_api_key"
+                            name="sendgrid_api_key"
+                            class="input"
+                            value="{{ settings.sendgrid_api_key|default('') }}"
+                            autocomplete="off"
+                        >
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ══ Full-Width Row: Analytics / Tracking ════════════ #}
+        <div class="settings-sections" style="grid-column: 1 / -1;">
+            <div class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Analytics &amp; Tracking</h2>
+                </div>
+                <div class="card__body">
+                    <div class="admin-grid admin-grid--2col">
+                        <fieldset style="border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.25rem;">
+                            <legend style="font-weight: 600; padding: 0 0.5rem; font-size: 0.875rem; color: var(--text-secondary);">Google Analytics</legend>
+
+                            <div class="form-group">
+                                <label for="ga_measurement_id" class="form-label">Measurement ID</label>
+                                <input
+                                    type="text"
+                                    id="ga_measurement_id"
+                                    name="ga_measurement_id"
+                                    class="input"
+                                    value="{{ settings.ga_measurement_id|default('') }}"
+                                    placeholder="G-XXXXXXXXXX"
+                                >
+                                <p class="form-hint">Google Analytics 4 Measurement ID. Leave empty to disable.</p>
+                            </div>
+                        </fieldset>
+
+                        <fieldset style="border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.25rem;">
+                            <legend style="font-weight: 600; padding: 0 0.5rem; font-size: 0.875rem; color: var(--text-secondary);">Matomo</legend>
+
+                            <div class="form-group">
+                                <label for="matomo_url" class="form-label">Matomo URL</label>
+                                <input
+                                    type="url"
+                                    id="matomo_url"
+                                    name="matomo_url"
+                                    class="input"
+                                    value="{{ settings.matomo_url|default('') }}"
+                                    placeholder="https://matomo.example.com"
+                                >
+                                <p class="form-hint">Base URL of your Matomo instance (no trailing slash). Leave empty to disable.</p>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="matomo_site_id" class="form-label">Site ID</label>
+                                <input
+                                    type="number"
+                                    id="matomo_site_id"
+                                    name="matomo_site_id"
+                                    class="input"
+                                    value="{{ settings.matomo_site_id|default('') }}"
+                                    placeholder="1"
+                                    min="1"
+                                >
+                                <p class="form-hint">The numeric Site ID from your Matomo dashboard.</p>
+                            </div>
+                        </fieldset>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions" style="margin-top: 1.5rem;">
+        <button type="submit" class="btn btn--primary">Save Settings</button>
+    </div>
+</form>
+
+<div class="card" style="margin-top: 1.5rem; max-width: 600px;">
+    <div class="card__header">
+        <h2 class="card__title">Test Email</h2>
+    </div>
+    <div class="card__body">
+        <p class="form-hint" style="margin-bottom: 1rem;">Send a test email to verify your mail configuration is working.</p>
+
+        <div class="form-row" style="align-items: flex-end;">
+            <div class="form-group form-group--half" style="margin-bottom: 0;">
+                <label for="test_email_to" class="form-label">Recipient</label>
+                <input
+                    type="email"
+                    id="test_email_to"
+                    class="input"
+                    value="{{ user.email|default('') }}"
+                    placeholder="admin@example.com"
+                    required
+                >
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <button type="button" id="test_email_btn" class="btn btn--primary">Send Test Email</button>
+            </div>
+        </div>
+
+        <div id="test_email_status" style="margin-top: 1rem; display: none;"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var btn = document.getElementById('test_email_btn');
+    var input = document.getElementById('test_email_to');
+    var status = document.getElementById('test_email_status');
+    var csrfName = document.querySelector('input[name="csrf_name"]');
+    var csrfValue = document.querySelector('input[name="csrf_value"]');
+
+    btn.addEventListener('click', function () {
+        var to = input.value.trim();
+        if (!to) {
+            showStatus('Please enter an email address.', true);
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Sending\u2026';
+        status.style.display = 'none';
+
+        fetch('/admin/test-email', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' },
+            body: new URLSearchParams({
+                to: to,
+                csrf_name: csrfName ? csrfName.value : '',
+                csrf_value: csrfValue ? csrfValue.value : ''
+            })
+        })
+        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (result) {
+            if (result.ok) {
+                showStatus(result.data.message || 'Test email sent.', false);
+            } else {
+                showStatus(result.data.detail || result.data.title || 'Failed to send test email.', true);
+            }
+        })
+        .catch(function () {
+            showStatus('Network error — could not reach the server.', true);
+        })
+        .finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'Send Test Email';
+        });
+    });
+
+    function showStatus(msg, isError) {
+        status.textContent = msg;
+        status.style.display = 'block';
+        status.style.padding = '0.75rem 1rem';
+        status.style.borderRadius = '0.375rem';
+        status.style.fontSize = '0.875rem';
+        if (isError) {
+            status.style.background = 'var(--danger-bg, #fef2f2)';
+            status.style.color = 'var(--danger-text, #dc2626)';
+            status.style.border = '1px solid var(--danger-border, #fca5a5)';
+        } else {
+            status.style.background = 'var(--success-bg, #f0fdf4)';
+            status.style.color = 'var(--success-text, #16a34a)';
+            status.style.border = '1px solid var(--success-border, #86efac)';
+        }
+    }
+})();
+</script>
+{% endblock %}

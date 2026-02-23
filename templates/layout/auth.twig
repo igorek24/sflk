@@ -1,0 +1,43 @@
+{% extends "layout/base.twig" %}
+
+{% block body %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-card__header">
+            <a href="/" class="auth-card__logo">
+                <span class="auth-card__logo-icon">&#9889;</span>
+                <span class="auth-card__logo-text">{{ app_name }}</span>
+            </a>
+            {% if site_settings.site_tagline|default('URL Shortener') %}
+                <p class="auth-card__subtitle">{{ site_settings.site_tagline|default('URL Shortener') }}</p>
+            {% endif %}
+        </div>
+
+        <div class="auth-card__body">
+            {% if flash is defined and flash.error is defined %}
+                {% for message in flash.error %}
+                    <div class="alert alert--error" role="alert">
+                        <span class="alert__icon">&#10007;</span>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if flash is defined and flash.success is defined %}
+                {% for message in flash.success %}
+                    <div class="alert alert--success" role="alert">
+                        <span class="alert__icon">&#10003;</span>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+
+        <div class="auth-card__footer">
+            <a href="/" class="auth-card__home-link">&larr; Back to home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

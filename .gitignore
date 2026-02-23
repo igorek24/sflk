@@ -1,0 +1,33 @@
+# Dependencies
+/vendor/
+
+# Environment
+.env
+
+# Cache
+/tmp/twig/*
+!/tmp/twig/.gitkeep
+.phpunit.cache/
+
+# Logs
+/storage/logs/*.log
+!/storage/logs/.gitkeep
+
+# GeoIP database
+/data/GeoLite2-City.mmdb
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Compiled container
+/tmp/*.php
+
+# Docker volumes
+mysql_data/

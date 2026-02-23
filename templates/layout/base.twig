@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %} | {{ site_settings.site_tagline|default('URL Shortener') }}</title>
+
+    {% if csrf is defined and csrf %}
+        <meta name="csrf_name" content="{{ csrf.name }}">
+        <meta name="csrf_value" content="{{ csrf.value }}">
+    {% endif %}
+
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    {% block head %}{% endblock %}
+
+    {% if site_settings.ga_measurement_id|default('') %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ site_settings.ga_measurement_id }}"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{ site_settings.ga_measurement_id }}');</script>
+    {% endif %}
+
+    {% if site_settings.matomo_url|default('') and site_settings.matomo_site_id|default('') %}
+    <script>var _paq=window._paq=window._paq||[];_paq.push(['trackPageView']);_paq.push(['enableLinkTracking']);(function(){var u="{{ site_settings.matomo_url }}/";_paq.push(['setTrackerUrl',u+'matomo.php']);_paq.push(['setSiteId','{{ site_settings.matomo_site_id }}']);var d=document,g=d.createElement('script'),s=d.getElementsByTagName('script')[0];g.async=true;g.src=u+'matomo.js';s.parentNode.insertBefore(g,s);})();</script>
+    {% endif %}
+</head>
+<body>
+    {% block body %}{% endblock %}
+
+    <div id="toast-container" aria-live="polite" aria-atomic="true">
+        {% if flash is defined %}
+            {% for message in flash.success|default([]) %}
+                <div class="toast toast--success" role="alert">
+                    <span class="toast__icon">&#10003;</span>
+                    <span class="toast__message">{{ message }}</span>
+                    <button class="toast__close" type="button" aria-label="Close">&times;</button>
+                </div>
+            {% endfor %}
+            {% for message in flash.error|default([]) %}
+                <div class="toast toast--error" role="alert">
+                    <span class="toast__icon">&#10007;</span>
+                    <span class="toast__message">{{ message }}</span>
+                    <button class="toast__close" type="button" aria-label="Close">&times;</button>
+                </div>
+            {% endfor %}
+            {% for message in flash.warning|default([]) %}
+                <div class="toast toast--warning" role="alert">
+                    <span class="toast__icon">&#9888;</span>
+                    <span class="toast__message">{{ message }}</span>
+                    <button class="toast__close" type="button" aria-label="Close">&times;</button>
+                </div>
+            {% endfor %}
+            {% for message in flash.info|default([]) %}
+                <div class="toast toast--info" role="alert">
+                    <span class="toast__icon">&#8505;</span>
+                    <span class="toast__message">{{ message }}</span>
+                    <button class="toast__close" type="button" aria-label="Close">&times;</button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    {% block scripts %}{% endblock %}
+    <script src="/assets/js/app.js" defer></script>
+</body>
+</html>

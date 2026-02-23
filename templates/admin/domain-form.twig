@@ -1,0 +1,53 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}{{ mode|default('create') == 'edit' ? 'Edit Domain' : 'Add Domain' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">{{ mode|default('create') == 'edit' ? 'Edit Domain' : 'Add Domain' }}</h1>
+    <a href="/admin/domains" class="btn btn--ghost">&larr; Back to Domains</a>
+</div>
+
+<div class="card card--form">
+    <div class="card__body">
+        <form action="{{ mode|default('create') == 'edit' ? '/admin/domains/' ~ domain.id ~ '/edit' : '/admin/domains/create' }}" method="post" novalidate>
+            <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+            <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+            <div class="form-group">
+                <label for="domain" class="form-label">Domain URL <span class="text-danger">*</span></label>
+                <input
+                    type="url"
+                    id="domain"
+                    name="domain"
+                    class="input"
+                    placeholder="https://short.io"
+                    required
+                    value="{{ domain.domain|default('') }}"
+                >
+                <p class="form-hint">Enter the full URL including protocol (e.g. https://short.io).</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <input
+                        type="checkbox"
+                        name="is_active"
+                        value="1"
+                        {{ (mode|default('create') == 'create' or domain.is_active|default(true)) ? 'checked' : '' }}
+                    >
+                    Active
+                </label>
+                <p class="form-hint">Inactive domains won't appear in the domain selector when creating links.</p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">
+                    {{ mode|default('create') == 'edit' ? 'Update Domain' : 'Add Domain' }}
+                </button>
+                <a href="/admin/domains" class="btn btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "layout/base.twig" %}
+
+{% block title %}Link Expired{% endblock %}
+
+{% block body %}
+<div class="minimal-page">
+    <div class="minimal-card">
+        <div class="minimal-card__brand">
+            <span class="minimal-card__brand-icon">&#9889;</span>
+            <span class="minimal-card__brand-text">{{ app_name }}</span>
+        </div>
+
+        <div class="minimal-card__icon minimal-card__icon--warning" aria-hidden="true">&#9888;</div>
+        <h1 class="minimal-card__heading">This link is no longer active</h1>
+        <p class="minimal-card__text">This short link has expired or has been disabled by its owner and is no longer available for redirection.</p>
+        <p class="minimal-card__text" style="font-size: 0.875rem; opacity: 0.8;">If you need access to the original destination, please contact the person who shared this link with you.</p>
+
+        <div class="minimal-card__actions">
+            <a href="/" class="btn btn--primary">Go to Homepage</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

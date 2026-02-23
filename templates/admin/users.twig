@@ -1,0 +1,199 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}Manage Users{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">Users</h1>
+</div>
+
+<div class="filters-bar">
+    <form method="get" action="/admin/users" class="filters-bar__form">
+        <div class="filters-bar__search">
+            <label for="search" class="sr-only">Search users</label>
+            <input type="text" id="search" name="search" class="input" placeholder="Search by username or email..." value="{{ filters.search|default('') }}">
+        </div>
+        <div class="filters-bar__group">
+            <label for="role" class="sr-only">Role</label>
+            <select id="role" name="role" class="input input--select">
+                <option value="all"{{ filters.role|default('all') == 'all' ? ' selected' : '' }}>All Roles</option>
+                <option value="user"{{ filters.role|default('') == 'user' ? ' selected' : '' }}>User</option>
+                <option value="admin"{{ filters.role|default('') == 'admin' ? ' selected' : '' }}>Admin</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn--secondary">Filter</button>
+    </form>
+</div>
+
+{% if users|default([])|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Alias Exempt</th>
+                    <th>Rate Exempt</th>
+                    <th>Links</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td>{{ u.id }}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                {% if u.avatar_url %}
+                                    <img src="{{ u.avatar_url }}" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                                {% else %}
+                                    <span class="topbar__avatar" style="width: 28px; height: 28px; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">{{ u.username|first|upper }}</span>
+                                {% endif %}
+                                {{ u.username }}
+                            </div>
+                        </td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            {% if u.role == 'admin' %}
+                                <span class="badge badge--admin">Admin</span>
+                            {% else %}
+                                <span class="badge badge--neutral">User</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_banned is defined and u.is_banned %}
+                                <span class="badge badge--danger">Banned</span>
+                            {% else %}
+                                <span class="badge badge--success">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.role == 'admin' %}
+                                <span class="badge badge--admin">Always</span>
+                            {% elseif u.custom_alias_expiry_exempt %}
+                                <span class="badge badge--success">Yes</span>
+                            {% else %}
+                                <span class="badge badge--neutral">No</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.role == 'admin' %}
+                                <span class="badge badge--admin">Always</span>
+                            {% elseif u.rate_limit_exempt %}
+                                <span class="badge badge--success">Yes</span>
+                            {% else %}
+                                <span class="badge badge--neutral">No</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ u.links_count|default(0) }}</td>
+                        <td>{{ u.created_at|date('M d, Y') }}</td>
+                        <td>
+                            <div class="actions-cell">
+                                {% if u.is_banned is defined and u.is_banned %}
+                                    <form action="/admin/users/{{ u.id }}/unban" method="post" class="inline-form" onsubmit="return confirm('Unban this user?');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--success btn--sm">Unban</button>
+                                    </form>
+                                {% else %}
+                                    <form action="/admin/users/{{ u.id }}/ban" method="post" class="inline-form" onsubmit="return confirm('Are you sure you want to ban this user?');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--danger btn--sm">Ban</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if u.role == 'admin' %}
+                                    <form action="/admin/users/{{ u.id }}/demote" method="post" class="inline-form" onsubmit="return promptAdminPassword(this, 'demote');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <input type="hidden" name="admin_password" value="">
+                                        <button type="submit" class="btn btn--warning btn--sm">Demote</button>
+                                    </form>
+                                {% else %}
+                                    <form action="/admin/users/{{ u.id }}/promote" method="post" class="inline-form" onsubmit="return promptAdminPassword(this, 'promote');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <input type="hidden" name="admin_password" value="">
+                                        <button type="submit" class="btn btn--info btn--sm">Promote</button>
+                                    </form>
+
+                                    <form action="/admin/users/{{ u.id }}/toggle-expiry-exempt" method="post" class="inline-form" onsubmit="return confirm('{{ u.custom_alias_expiry_exempt ? 'Remove alias expiry exemption?' : 'Exempt this user from alias expiry?' }}');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--{{ u.custom_alias_expiry_exempt ? 'secondary' : 'info' }} btn--sm">
+                                            {{ u.custom_alias_expiry_exempt ? 'Remove Exempt' : 'Exempt' }}
+                                        </button>
+                                    </form>
+
+                                    <form action="/admin/users/{{ u.id }}/toggle-rate-limit-exempt" method="post" class="inline-form" onsubmit="return confirm('{{ u.rate_limit_exempt ? 'Remove rate limit exemption?' : 'Exempt this user from API rate limiting?' }}');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--{{ u.rate_limit_exempt ? 'secondary' : 'info' }} btn--sm">
+                                            {{ u.rate_limit_exempt ? 'Remove Rate Exempt' : 'Rate Exempt' }}
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                                {% if u.id != user.id %}
+                                    <form action="/admin/users/{{ u.id }}/delete" method="post" class="inline-form" onsubmit="return confirm('Are you sure you want to permanently delete this user? Their links will be orphaned. This action cannot be undone.');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination is defined %}
+        <nav class="pagination" aria-label="Users pagination">
+            {% if pagination.currentPage > 1 %}
+                <a href="/admin/users?page={{ pagination.currentPage - 1 }}{{ filters.search ? '&search=' ~ filters.search : '' }}{{ filters.role != 'all' ? '&role=' ~ filters.role : '' }}" class="pagination__link">&laquo; Previous</a>
+            {% else %}
+                <span class="pagination__link pagination__link--disabled">&laquo; Previous</span>
+            {% endif %}
+
+            {% for page in 1..pagination.totalPages %}
+                {% if page == pagination.currentPage %}
+                    <span class="pagination__link pagination__link--active">{{ page }}</span>
+                {% else %}
+                    <a href="/admin/users?page={{ page }}{{ filters.search ? '&search=' ~ filters.search : '' }}{{ filters.role != 'all' ? '&role=' ~ filters.role : '' }}" class="pagination__link">{{ page }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.currentPage < pagination.totalPages %}
+                <a href="/admin/users?page={{ pagination.currentPage + 1 }}{{ filters.search ? '&search=' ~ filters.search : '' }}{{ filters.role != 'all' ? '&role=' ~ filters.role : '' }}" class="pagination__link">Next &raquo;</a>
+            {% else %}
+                <span class="pagination__link pagination__link--disabled">Next &raquo;</span>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="empty-state-box">
+        <div class="empty-state-box__icon" aria-hidden="true">&#9823;</div>
+        <h2 class="empty-state-box__title">No users found</h2>
+        <p class="empty-state-box__text">No users match your search criteria.</p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+function promptAdminPassword(form, action) {
+    var password = prompt('Enter your admin password to confirm ' + action + ':');
+    if (!password) return false;
+    form.querySelector('input[name="admin_password"]').value = password;
+    return true;
+}
+</script>
+{% endblock %}

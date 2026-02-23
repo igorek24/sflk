@@ -1,0 +1,701 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">Admin Dashboard</h1>
+</div>
+
+{# ── Primary Stats (4 columns) ───────────────────────── #}
+<div class="admin-stats">
+    <div class="stat-card stat-card--accent">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.total_users|default(0) }}</span>
+            <span class="stat-card__label">Total Users</span>
+        </div>
+        <div class="stat-card__icon" aria-hidden="true">&#9823;</div>
+    </div>
+    <div class="stat-card stat-card--accent">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.total_urls|default(0) }}</span>
+            <span class="stat-card__label">Total Links</span>
+        </div>
+        <div class="stat-card__icon" aria-hidden="true">&#128279;</div>
+    </div>
+    <div class="stat-card stat-card--accent">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.total_clicks|default(0) }}</span>
+            <span class="stat-card__label">Total Clicks</span>
+        </div>
+        <div class="stat-card__icon" aria-hidden="true">&#128200;</div>
+    </div>
+    <div class="stat-card stat-card--accent">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.clicks_today|default(0) }}</span>
+            <span class="stat-card__label">Clicks Today</span>
+        </div>
+        <div class="stat-card__icon" aria-hidden="true">&#9889;</div>
+    </div>
+</div>
+
+{# ── Secondary Stats (5 columns) ─────────────────────── #}
+<div class="admin-stats">
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.active_urls|default(0) }}</span>
+            <span class="stat-card__label">Active Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.expired_urls|default(0) }}</span>
+            <span class="stat-card__label">Expired Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.disabled_urls|default(0) }}</span>
+            <span class="stat-card__label">Disabled Links</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.new_signups_week|default(0) }}</span>
+            <span class="stat-card__label">New Signups (7d)</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.banned_users|default(0) }}</span>
+            <span class="stat-card__label">Banned Users</span>
+        </div>
+    </div>
+</div>
+
+{# ── Tertiary Stats ──────────────────────────────────── #}
+<div class="admin-stats">
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.clicks_week|default(0) }}</span>
+            <span class="stat-card__label">Clicks (7d)</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.clicks_month|default(0) }}</span>
+            <span class="stat-card__label">Clicks (30d)</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.total_api_keys|default(0) }}</span>
+            <span class="stat-card__label">Active API Keys</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__body">
+            <span class="stat-card__number">{{ stats.active_domains|default(0) }}<span class="stat-card__secondary"> / {{ stats.total_domains|default(0) }}</span></span>
+            <span class="stat-card__label">Domains</span>
+        </div>
+    </div>
+</div>
+
+{# ── Charts Row 1: Users Growth + Click Activity ────── #}
+<div class="admin-grid admin-grid--2col">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Users Growth</h2>
+            <span class="card__subtitle">Last 30 days</span>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="usersChart" height="220"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Click Activity</h2>
+            <span class="card__subtitle">Last 30 days</span>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="clicksChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+{# ── Charts Row 2: Visitors vs Clicks + Links Growth ── #}
+<div class="admin-grid admin-grid--2col">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Unique Visitors vs Clicks</h2>
+            <span class="card__subtitle">Last 30 days</span>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="visitorsChart" height="220"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Links Growth</h2>
+            <span class="card__subtitle">Last 30 days</span>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="linksGrowthChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+{# ── Charts Row 3: API Requests + Device Breakdown ──── #}
+<div class="admin-grid admin-grid--2col">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">API Requests</h2>
+            <span class="card__subtitle">Last 30 days</span>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="apiRequestsChart" height="220"></canvas>
+        </div>
+    </div>
+
+    {% if device_breakdown|default([])|length > 0 %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Devices</h2>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="deviceChart" height="220"></canvas>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{# ── Browser + Country Breakdown ─────────────────────── #}
+{% set has_browsers = browser_breakdown|default([])|length > 0 %}
+{% set has_countries = country_breakdown|default([])|length > 0 %}
+{% if has_browsers or has_countries %}
+<div class="admin-grid admin-grid--2col">
+    {% if has_browsers %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Browsers</h2>
+        </div>
+        <div class="card__body card__body--chart">
+            <canvas id="browserChart" height="220"></canvas>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if has_countries %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Top Countries</h2>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>Country</th>
+                            <th>Clicks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in country_breakdown %}
+                            <tr>
+                                <td>
+                                    {% if c.country_code %}
+                                        <span title="{{ c.country_name }}">{{ c.country_code }}</span>
+                                        <span class="text-muted text-sm">{{ c.country_name }}</span>
+                                    {% else %}
+                                        <span class="text-muted">Unknown</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge badge--neutral">{{ c.count }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{# ── Top Referrers ───────────────────────────────────── #}
+{% if top_referrers|default([])|length > 0 %}
+<div class="admin-grid">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Top Referrers</h2>
+            <span class="card__subtitle">Platform-wide</span>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Source</th>
+                            <th>Clicks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ref in top_referrers %}
+                            <tr>
+                                <td class="text-muted">{{ loop.index }}</td>
+                                <td class="text-truncate" title="{{ ref.referer }}">{{ ref.referer }}</td>
+                                <td><span class="badge badge--neutral">{{ ref.count }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Recent Clicks Log ───────────────────────────────── #}
+{% set has_clicks = recent_clicks|default([])|length > 0 %}
+{% if has_clicks %}
+<div class="admin-grid">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Recent Clicks</h2>
+            <span class="card__subtitle">Last 20 events</span>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Link</th>
+                            <th>IP Hash</th>
+                            <th>Country</th>
+                            <th>Device</th>
+                            <th>Browser</th>
+                            <th>Referrer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for click in recent_clicks %}
+                            <tr>
+                                <td class="text-muted" title="{{ click.clicked_at }}">{{ click.clicked_at|date('M d, H:i') }}</td>
+                                <td>
+                                    {% if click.custom_alias %}
+                                        <span class="text-mono text-sm">/{{ click.custom_alias }}</span>
+                                    {% elseif click.short_code %}
+                                        <span class="text-mono text-sm">/{{ click.short_code }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-mono text-sm">{{ click.ip_address }}</span>
+                                </td>
+                                <td>
+                                    {% if click.country_code %}
+                                        <span title="{{ click.country_name }} — {{ click.city }}">{{ click.country_code }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if click.device_type %}
+                                        <span class="badge badge--neutral">{{ click.device_type }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if click.browser %}
+                                        <span class="badge badge--info">{{ click.browser }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if click.referer %}
+                                        <span class="text-truncate text-sm" title="{{ click.referer }}">{{ click.referer }}</span>
+                                    {% else %}
+                                        <span class="badge badge--neutral">Direct</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Top API Users ────────────────────────────────────── #}
+{% set has_api_users = top_api_users|default([])|length > 0 %}
+{% if has_api_users %}
+<div class="admin-grid">
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Top API Users</h2>
+            <a href="/admin/api-keys" class="card__link">View All Keys &rarr;</a>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact" id="top-api-users-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>User</th>
+                            <th>Active Keys</th>
+                            <th>Total Requests</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in top_api_users %}
+                            <tr{% if loop.index > 10 %} class="api-user-hidden" style="display: none;"{% endif %}>
+                                <td class="text-muted">{{ loop.index }}</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        {% if u.avatar_url %}
+                                            <img src="{{ u.avatar_url }}" alt="" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                                        {% else %}
+                                            <span class="topbar__avatar" style="width: 24px; height: 24px; font-size: 0.65rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">{{ u.username|first|upper }}</span>
+                                        {% endif %}
+                                        <a href="/admin/users?search={{ u.username|url_encode }}" class="link link--primary">{{ u.username }}</a>
+                                        {% if u.role == 'admin' %}
+                                            <span class="badge badge--admin">Admin</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>{{ u.keys_count }}</td>
+                                <td><strong>{{ u.total_requests|number_format }}</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if top_api_users|length > 10 %}
+                <div style="padding: 0.75rem 1rem; text-align: center; border-top: 1px solid var(--border);">
+                    <button type="button" class="btn btn--ghost btn--sm" id="toggle-api-users">
+                        Show All ({{ top_api_users|length }})
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Tables ───────────────────────────────────────────── #}
+{% set has_users = top_users|default([])|length > 0 %}
+{% set has_domains = domain_stats|default([])|length > 0 %}
+
+{% if has_users or has_domains %}
+<div class="admin-grid {{ has_users and has_domains ? 'admin-grid--2col' : '' }}">
+    {% if has_users %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Top Users</h2>
+            <a href="/admin/users" class="card__link">View All &rarr;</a>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>User</th>
+                            <th>Links</th>
+                            <th>Clicks</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in top_users %}
+                            <tr>
+                                <td class="text-muted">{{ loop.index }}</td>
+                                <td>
+                                    <a href="/admin/users?search={{ u.username|url_encode }}" class="link link--primary">{{ u.username }}</a>
+                                    {% if u.role == 'admin' %}
+                                        <span class="badge badge--admin">Admin</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ u.link_count }}</td>
+                                <td><strong>{{ u.total_clicks }}</strong></td>
+                                <td class="text-muted">{{ u.joined|date('M d, Y') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if has_domains %}
+    <div class="card">
+        <div class="card__header">
+            <h2 class="card__title">Domain Usage</h2>
+            <a href="/admin/domains" class="card__link">Manage &rarr;</a>
+        </div>
+        <div class="card__body card__body--flush">
+            <div class="table-responsive">
+                <table class="table table--compact">
+                    <thead>
+                        <tr>
+                            <th>Domain</th>
+                            <th>Status</th>
+                            <th>Links</th>
+                            <th>Clicks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in domain_stats %}
+                            <tr>
+                                <td>
+                                    {{ d.domain }}
+                                    {% if d.is_default %}
+                                        <span class="badge badge--info">Default</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if d.is_active %}
+                                        <span class="badge badge--success">Active</span>
+                                    {% else %}
+                                        <span class="badge badge--danger">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ d.link_count }}</td>
+                                <td><strong>{{ d.click_count }}</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var gridColor = 'rgba(255,255,255,0.06)';
+        var tickColor = '#6B7280';
+        var chartColors = ['#01A2FD', '#22d3ee', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#6366F1'];
+
+        var chartOpts = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: gridColor, drawBorder: false }, ticks: { color: tickColor, font: { size: 11 } } },
+                y: { beginAtZero: true, grid: { color: gridColor, drawBorder: false }, ticks: { color: tickColor, font: { size: 11 }, precision: 0 } }
+            },
+            elements: { point: { radius: 3, hoverRadius: 5 } }
+        };
+
+        {# ── Users Growth ────────────────────────────── #}
+        var usersData = {{ stats.usersGrowth|default([])|json_encode|raw }};
+        if (usersData.length && document.getElementById('usersChart')) {
+            new Chart(document.getElementById('usersChart'), {
+                type: 'line',
+                data: {
+                    labels: usersData.map(function (d) { return d.date; }),
+                    datasets: [{
+                        label: 'New Users',
+                        data: usersData.map(function (d) { return d.count; }),
+                        borderColor: '#22d3ee',
+                        backgroundColor: 'rgba(34, 211, 238, 0.08)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOpts
+            });
+        }
+
+        {# ── Click Activity ──────────────────────────── #}
+        var clicksData = {{ stats.clicksGrowth|default([])|json_encode|raw }};
+        if (clicksData.length && document.getElementById('clicksChart')) {
+            new Chart(document.getElementById('clicksChart'), {
+                type: 'line',
+                data: {
+                    labels: clicksData.map(function (d) { return d.date; }),
+                    datasets: [{
+                        label: 'Clicks',
+                        data: clicksData.map(function (d) { return d.count; }),
+                        borderColor: '#01A2FD',
+                        backgroundColor: 'rgba(1, 162, 253, 0.08)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOpts
+            });
+        }
+
+        {# ── Visitors vs Clicks ──────────────────────── #}
+        var visitorsData = {{ stats.visitorsGrowth|default([])|json_encode|raw }};
+        if (visitorsData.length && document.getElementById('visitorsChart')) {
+            var visitorsOpts = JSON.parse(JSON.stringify(chartOpts));
+            visitorsOpts.plugins = { legend: { display: true, labels: { color: tickColor, font: { size: 12 } } } };
+            new Chart(document.getElementById('visitorsChart'), {
+                type: 'line',
+                data: {
+                    labels: visitorsData.map(function (d) { return d.date; }),
+                    datasets: [
+                        {
+                            label: 'Total Clicks',
+                            data: visitorsData.map(function (d) { return d.total_clicks; }),
+                            borderColor: '#01A2FD',
+                            backgroundColor: 'rgba(1, 162, 253, 0.08)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Unique Visitors',
+                            data: visitorsData.map(function (d) { return d.unique_visitors; }),
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: visitorsOpts
+            });
+        }
+
+        {# ── Links Growth ────────────────────────────── #}
+        var linksData = {{ stats.linksGrowth|default([])|json_encode|raw }};
+        if (linksData.length && document.getElementById('linksGrowthChart')) {
+            new Chart(document.getElementById('linksGrowthChart'), {
+                type: 'line',
+                data: {
+                    labels: linksData.map(function (d) { return d.date; }),
+                    datasets: [{
+                        label: 'New Links',
+                        data: linksData.map(function (d) { return d.count; }),
+                        borderColor: '#8B5CF6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.08)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOpts
+            });
+        }
+
+        {# ── API Requests ────────────────────────────── #}
+        var apiRequestsData = {{ stats.apiRequestsGrowth|default([])|json_encode|raw }};
+        if (apiRequestsData.length && document.getElementById('apiRequestsChart')) {
+            new Chart(document.getElementById('apiRequestsChart'), {
+                type: 'line',
+                data: {
+                    labels: apiRequestsData.map(function (d) { return d.date; }),
+                    datasets: [{
+                        label: 'API Requests',
+                        data: apiRequestsData.map(function (d) { return d.count; }),
+                        borderColor: '#F59E0B',
+                        backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOpts
+            });
+        }
+
+        {# ── Device Doughnut ─────────────────────────── #}
+        var deviceData = {{ device_breakdown|default([])|json_encode|raw }};
+        if (deviceData.length && document.getElementById('deviceChart')) {
+            new Chart(document.getElementById('deviceChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: deviceData.map(function (d) { return d.device_type; }),
+                    datasets: [{
+                        data: deviceData.map(function (d) { return d.count; }),
+                        backgroundColor: chartColors.slice(0, deviceData.length),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: tickColor, padding: 16, font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        {# ── Browser Bar Chart ───────────────────────── #}
+        var browserData = {{ browser_breakdown|default([])|json_encode|raw }};
+        if (browserData.length && document.getElementById('browserChart')) {
+            new Chart(document.getElementById('browserChart'), {
+                type: 'bar',
+                data: {
+                    labels: browserData.map(function (b) { return b.browser; }),
+                    datasets: [{
+                        label: 'Clicks',
+                        data: browserData.map(function (b) { return b.count; }),
+                        backgroundColor: chartColors.slice(0, browserData.length),
+                        borderWidth: 0,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, precision: 0 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: tickColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        {# ── Toggle API Users ────────────────────────── #}
+        var toggleBtn = document.getElementById('toggle-api-users');
+        if (toggleBtn) {
+            var expanded = false;
+            var hiddenRows = document.querySelectorAll('.api-user-hidden');
+            var totalCount = {{ top_api_users|default([])|length }};
+            toggleBtn.addEventListener('click', function () {
+                expanded = !expanded;
+                hiddenRows.forEach(function (row) {
+                    row.style.display = expanded ? '' : 'none';
+                });
+                toggleBtn.textContent = expanded ? 'Show Top 10' : 'Show All (' + totalCount + ')';
+            });
+        }
+    });
+</script>
+{% endblock %}

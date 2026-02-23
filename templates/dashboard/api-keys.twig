@@ -1,0 +1,147 @@
+{% extends "layout/dashboard.twig" %}
+
+{% block title %}API Keys{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">API Keys</h1>
+    <button type="button" class="btn btn--primary" id="create-key-toggle">
+        <span aria-hidden="true">+</span> Create New Key
+    </button>
+</div>
+
+{% if flash is defined and flash.new_api_key %}
+    <div class="alert alert--warning" role="alert">
+        <div class="alert__content">
+            <strong>Your new API key has been created!</strong>
+            <p>This key will only be shown once. Copy it now and store it securely.</p>
+            <div class="api-key-display">
+                <code class="api-key-display__key" id="new-api-key">{{ flash.new_api_key }}</code>
+                <button type="button" class="btn btn--secondary btn--sm copy-key-btn" data-copy="{{ flash.new_api_key }}">Copy</button>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+<div class="card card--form" id="create-key-form" style="display: none;">
+    <div class="card__header">
+        <h2 class="card__title">Create New API Key</h2>
+    </div>
+    <div class="card__body">
+        <form action="/dashboard/api-keys" method="post">
+            <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+            <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+            <div class="form-row">
+                <div class="form-group form-group--half">
+                    <label for="key_name" class="form-label">Key Name <span class="text-danger">*</span></label>
+                    <input type="text" id="key_name" name="name" class="input" placeholder="e.g., My App" required>
+                </div>
+                <div class="form-group form-group--half">
+                    <label for="key_expires" class="form-label">Expires At</label>
+                    <input type="datetime-local" id="key_expires" name="expires_at" class="input">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">Create Key</button>
+                <button type="button" class="btn btn--ghost" id="create-key-cancel">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if api_keys|default([])|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Key Prefix</th>
+                    <th>Created</th>
+                    <th>Last Used</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key in api_keys %}
+                    <tr>
+                        <td>{{ key.name }}</td>
+                        <td><code>{{ key.key_prefix|default(key.api_key[:8]) }}...</code></td>
+                        <td>{{ key.created_at|date('M d, Y') }}</td>
+                        <td>
+                            {% if key.last_used_at %}
+                                {{ key.last_used_at|date('M d, Y H:i') }}
+                            {% else %}
+                                <span class="text-muted">Never</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if key.expires_at %}
+                                {{ key.expires_at|date('M d, Y') }}
+                            {% else %}
+                                <span class="text-muted">Never</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if key.is_active is defined and not key.is_active %}
+                                <span class="badge badge--danger">Revoked</span>
+                            {% elseif key.expires_at and key.expires_at|date('U') < 'now'|date('U') %}
+                                <span class="badge badge--warning">Expired</span>
+                            {% else %}
+                                <span class="badge badge--success">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if key.is_active is not defined or key.is_active %}
+                                <form action="/dashboard/api-keys/{{ key.id }}/delete" method="post" class="inline-form" onsubmit="return confirm('Are you sure you want to revoke this API key? This cannot be undone.');">
+                                    <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                    <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                    <button type="submit" class="btn btn--danger btn--sm">Revoke</button>
+                                </form>
+                            {% else %}
+                                <form action="/dashboard/api-keys/{{ key.id }}/permanent-delete" method="post" class="inline-form" onsubmit="return confirm('Permanently delete this API key? This cannot be undone.');">
+                                    <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                    <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state-box">
+        <div class="empty-state-box__icon" aria-hidden="true">&#128273;</div>
+        <h2 class="empty-state-box__title">No API keys</h2>
+        <p class="empty-state-box__text">Create an API key to integrate with external services.</p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var toggleBtn = document.getElementById('create-key-toggle');
+        var cancelBtn = document.getElementById('create-key-cancel');
+        var form = document.getElementById('create-key-form');
+
+        if (toggleBtn && form) {
+            toggleBtn.addEventListener('click', function () {
+                form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            });
+        }
+        if (cancelBtn && form) {
+            cancelBtn.addEventListener('click', function () {
+                form.style.display = 'none';
+            });
+        }
+
+    });
+</script>
+{% endblock %}

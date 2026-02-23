@@ -1,0 +1,127 @@
+{% extends "layout/dashboard.twig" %}
+
+{% block title %}QR Code - {{ url.custom_alias|default(url.short_code) }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">QR Code</h1>
+    <a href="/dashboard/links" class="btn btn--ghost">&larr; Back to Links</a>
+</div>
+
+<div class="qr-page">
+    <div class="card qr-page__preview">
+        <div class="card__body" style="text-align: center;">
+            <p class="qr-page__url">
+                <a href="/{{ url.custom_alias|default(url.short_code) }}" class="link link--primary" target="_blank" rel="noopener">
+                    {{ full_short_url }}
+                </a>
+            </p>
+
+            <div class="qr-page__image">
+                {% if qr_data_uri is defined and qr_data_uri %}
+                    <img src="{{ qr_data_uri }}" alt="QR Code for {{ full_short_url }}" class="qr-page__img">
+                {% else %}
+                    <p class="text-muted">QR code could not be generated.</p>
+                {% endif %}
+            </div>
+
+            <div class="qr-page__downloads">
+                <a href="/dashboard/links/{{ url.custom_alias|default(url.short_code) }}/qr?format=png&size={{ size|default(300) }}&fg={{ fg|default('000000') }}&bg={{ bg|default('ffffff') }}&download=1" class="btn btn--primary">
+                    Download PNG
+                </a>
+                <a href="/dashboard/links/{{ url.custom_alias|default(url.short_code) }}/qr?format=svg&size={{ size|default(300) }}&fg={{ fg|default('000000') }}&bg={{ bg|default('ffffff') }}&download=1" class="btn btn--secondary">
+                    Download SVG
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card qr-page__options">
+        <div class="card__header">
+            <h2 class="card__title">Options</h2>
+        </div>
+        <div class="card__body">
+            <form method="get" action="/dashboard/links/{{ url.custom_alias|default(url.short_code) }}/qr">
+                <div class="form-group">
+                    <label for="size" class="form-label">Size</label>
+                    <select id="size" name="size" class="input input--select">
+                        <option value="200"{{ size|default(300) == 200 ? ' selected' : '' }}>200 x 200</option>
+                        <option value="300"{{ size|default(300) == 300 ? ' selected' : '' }}>300 x 300</option>
+                        <option value="400"{{ size|default(300) == 400 ? ' selected' : '' }}>400 x 400</option>
+                        <option value="500"{{ size|default(300) == 500 ? ' selected' : '' }}>500 x 500</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Color Presets</label>
+                    <div class="qr-presets">
+                        <button type="button" class="qr-presets__btn" data-fg="000000" data-bg="ffffff" title="Classic">
+                            <span class="qr-presets__swatch" style="background: #000; border: 2px solid #253E74;"></span> Classic
+                        </button>
+                        <button type="button" class="qr-presets__btn" data-fg="01A2FD" data-bg="070C17" title="SynoForce Dark">
+                            <span class="qr-presets__swatch" style="background: linear-gradient(135deg, #01A2FD, #070C17);"></span> Dark
+                        </button>
+                        <button type="button" class="qr-presets__btn" data-fg="01A2FD" data-bg="ffffff" title="SynoForce Light">
+                            <span class="qr-presets__swatch" style="background: linear-gradient(135deg, #01A2FD, #fff); border: 2px solid #253E74;"></span> Light
+                        </button>
+                        <button type="button" class="qr-presets__btn" data-fg="070C17" data-bg="2DE2E6" title="SynoForce Cyan">
+                            <span class="qr-presets__swatch" style="background: linear-gradient(135deg, #070C17, #2DE2E6);"></span> Cyan
+                        </button>
+                        <button type="button" class="qr-presets__btn" data-fg="0E182E" data-bg="4ABCFE" title="SynoForce Blue">
+                            <span class="qr-presets__swatch" style="background: linear-gradient(135deg, #0E182E, #4ABCFE);"></span> Blue
+                        </button>
+                        <button type="button" class="qr-presets__btn" data-fg="ffffff" data-bg="0E182E" title="SynoForce Inverted">
+                            <span class="qr-presets__swatch" style="background: linear-gradient(135deg, #fff, #0E182E); border: 2px solid #253E74;"></span> Inverted
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="fg" class="form-label">Foreground Color</label>
+                    <input type="color" id="fg" name="fg" class="input input--color" value="#{{ fg|default('000000') }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="bg" class="form-label">Background Color</label>
+                    <input type="color" id="bg" name="bg" class="input input--color" value="#{{ bg|default('ffffff') }}">
+                </div>
+
+                <div class="form-group">
+                    <label for="format" class="form-label">Format</label>
+                    <select id="format" name="format" class="input input--select">
+                        <option value="png"{{ format|default('png') == 'png' ? ' selected' : '' }}>PNG</option>
+                        <option value="svg"{{ format|default('png') == 'svg' ? ' selected' : '' }}>SVG</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn--primary" style="width: 100%;">Update QR Code</button>
+            </form>
+        </div>
+
+        <div class="card__header" style="margin-top: 1.5rem;">
+            <h2 class="card__title">Embed Code</h2>
+        </div>
+        <div class="card__body">
+            <div class="form-group">
+                <label for="embed-code" class="form-label">Copy this code to embed the QR code:</label>
+                <textarea id="embed-code" class="input input--textarea" rows="3" readonly onclick="this.select();">&lt;img src="{{ full_short_url }}/qr" alt="QR Code for {{ full_short_url }}" width="{{ size|default(300) }}" height="{{ size|default(300) }}"&gt;</textarea>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ parent() }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.qr-presets__btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('fg').value = '#' + this.dataset.fg;
+            document.getElementById('bg').value = '#' + this.dataset.bg;
+            this.closest('form').submit();
+        });
+    });
+});
+</script>
+{% endblock %}

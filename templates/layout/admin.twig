@@ -1,0 +1,165 @@
+{% extends "layout/base.twig" %}
+
+{% block body %}
+<div class="dashboard dashboard--admin">
+    <aside class="sidebar sidebar--admin" id="sidebar">
+        <div class="sidebar__header">
+            <a href="/admin" class="sidebar__logo">
+                <span class="sidebar__logo-icon">&#9733;</span>
+                <span class="sidebar__logo-text">{{ app_name }} Admin</span>
+            </a>
+        </div>
+
+        <nav class="sidebar__nav" aria-label="Admin navigation">
+            <ul class="sidebar__menu">
+                <li class="sidebar__item">
+                    <a href="/admin" class="sidebar__link{{ current_path|default('') == '/admin' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#9673;</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar__item">
+                    <a href="/admin/users" class="sidebar__link{{ current_path|default('') starts with '/admin/users' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#9823;</span>
+                        <span>Users</span>
+                    </a>
+                </li>
+                <li class="sidebar__item">
+                    <a href="/admin/links" class="sidebar__link{{ current_path|default('') starts with '/admin/links' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#128279;</span>
+                        <span>All Links</span>
+                    </a>
+                </li>
+                <li class="sidebar__item">
+                    <a href="/admin/api-keys" class="sidebar__link{{ current_path|default('') starts with '/admin/api-keys' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#128273;</span>
+                        <span>API Keys</span>
+                    </a>
+                </li>
+                <li class="sidebar__item">
+                    <a href="/admin/domains" class="sidebar__link{{ current_path|default('') starts with '/admin/domains' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#127760;</span>
+                        <span>Domains</span>
+                    </a>
+                </li>
+                <li class="sidebar__item">
+                    <a href="/admin/settings" class="sidebar__link{{ current_path|default('') starts with '/admin/settings' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#9881;</span>
+                        <span>Settings</span>
+                    </a>
+                </li>
+                <li class="sidebar__item">
+                    <a href="/admin/logs" class="sidebar__link{{ current_path|default('') starts with '/admin/logs' ? ' sidebar__link--active' : '' }}">
+                        <span class="sidebar__link-icon">&#9776;</span>
+                        <span>Logs</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar__divider"></div>
+
+            <ul class="sidebar__menu">
+                <li class="sidebar__item">
+                    <a href="/dashboard" class="sidebar__link sidebar__link--back">
+                        <span class="sidebar__link-icon">&larr;</span>
+                        <span>Back to Dashboard</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar__footer">
+            <form action="/logout" method="post" class="sidebar__logout-form">
+                <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                <button type="submit" class="sidebar__link sidebar__link--logout">
+                    <span class="sidebar__link-icon">&#10132;</span>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="dashboard__main">
+        <header class="topbar topbar--admin">
+            <button class="topbar__hamburger" id="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+                <span class="topbar__hamburger-line"></span>
+                <span class="topbar__hamburger-line"></span>
+                <span class="topbar__hamburger-line"></span>
+            </button>
+
+            <div class="topbar__spacer"></div>
+
+            <div class="topbar__user">
+                <span class="badge badge--admin">Admin</span>
+                <span class="topbar__username">{{ user.username|default('Admin') }}</span>
+                {% if user.avatar_url is defined and user.avatar_url %}
+                    <img class="topbar__avatar topbar__avatar--admin" src="{{ user.avatar_url }}" alt="" aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                {% else %}
+                    <span class="topbar__avatar topbar__avatar--admin" aria-hidden="true">{{ user.username|default('A')|first|upper }}</span>
+                {% endif %}
+            </div>
+        </header>
+
+        <main class="dashboard__content">
+            {% if flash is defined and flash.error is defined %}
+                {% for message in flash.error %}
+                    <div class="alert alert--error" role="alert">
+                        <span class="alert__icon">&#10007;</span>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if flash is defined and flash.success is defined %}
+                {% for message in flash.success %}
+                    <div class="alert alert--success" role="alert">
+                        <span class="alert__icon">&#10003;</span>
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var toggle = document.getElementById('sidebar-toggle');
+        var sidebar = document.getElementById('sidebar');
+        var overlay = document.getElementById('sidebar-overlay');
+
+        function closeSidebar() {
+            sidebar.classList.remove('sidebar--open');
+            overlay.classList.remove('sidebar-overlay--visible');
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+
+        function openSidebar() {
+            sidebar.classList.add('sidebar--open');
+            overlay.classList.add('sidebar-overlay--visible');
+            toggle.setAttribute('aria-expanded', 'true');
+        }
+
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                if (sidebar.classList.contains('sidebar--open')) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', closeSidebar);
+        }
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: shortener-php
+    restart: unless-stopped
+    volumes:
+      - .:/app
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
+    environment:
+      - APP_ENV=development
+      - APP_URL=http://localhost:3016
+      - APP_SECRET=dev_secret_change_in_production_32ch
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=shortener
+      - DB_USER=shortener
+      - DB_PASS=shortener_pass
+      - JWT_SECRET=dev_jwt_secret_change_in_prod_32ch
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - shortener
+
+  nginx:
+    image: nginx:alpine
+    container_name: shortener-nginx
+    restart: unless-stopped
+    ports:
+      - "3016:80"
+    volumes:
+      - .:/app
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+    networks:
+      - shortener
+
+  mysql:
+    image: mysql:8.0
+    container_name: shortener-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: shortener
+      MYSQL_USER: shortener
+      MYSQL_PASSWORD: shortener_pass
+    ports:
+      - "3018:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./resources/schema/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shortener
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: shortener-pma
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: shortener
+      PMA_PASSWORD: shortener_pass
+    ports:
+      - "3017:80"
+    depends_on:
+      - mysql
+    networks:
+      - shortener
+    profiles:
+      - dev
+
+volumes:
+  mysql_data:
+
+networks:
+  shortener:
+    driver: bridge

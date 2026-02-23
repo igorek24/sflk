@@ -1,0 +1,84 @@
+{% extends "layout/admin.twig" %}
+
+{% block title %}Manage Domains{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">Domains</h1>
+    <a href="/admin/domains/create" class="btn btn--primary">
+        <span aria-hidden="true">+</span> Add Domain
+    </a>
+</div>
+
+{% if domains|default([])|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Domain URL</th>
+                    <th>Default</th>
+                    <th>Active</th>
+                    <th>Links</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for domain in domains %}
+                    <tr>
+                        <td>
+                            <a href="{{ domain.domain }}" class="link link--primary" target="_blank" rel="noopener">
+                                {{ domain.domain }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if domain.is_default %}
+                                <span class="badge badge--success">Default</span>
+                            {% else %}
+                                <span class="text-muted">--</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if domain.is_active %}
+                                <span class="badge badge--success">Active</span>
+                            {% else %}
+                                <span class="badge badge--danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ domain.link_count|default(0) }}</td>
+                        <td>{{ domain.created_at|date('M d, Y') }}</td>
+                        <td>
+                            <div class="actions-cell">
+                                <a href="/admin/domains/{{ domain.id }}/edit" class="btn btn--ghost btn--sm" title="Edit">
+                                    &#9998; Edit
+                                </a>
+                                {% if not domain.is_default %}
+                                    <form action="/admin/domains/{{ domain.id }}/set-default" method="post" class="inline-form">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--secondary btn--sm" title="Set as Default">Set Default</button>
+                                    </form>
+                                {% endif %}
+                                {% if domain.link_count|default(0) == 0 %}
+                                    <form action="/admin/domains/{{ domain.id }}/delete" method="post" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this domain? This cannot be undone.');">
+                                        <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                                        <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+                                        <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state-box">
+        <div class="empty-state-box__icon" aria-hidden="true">&#127760;</div>
+        <h2 class="empty-state-box__title">No domains configured</h2>
+        <p class="empty-state-box__text">Add your first domain to enable multi-domain short links. Without any domains, the app URL from settings is used.</p>
+        <a href="/admin/domains/create" class="btn btn--primary">Add Domain</a>
+    </div>
+{% endif %}
+{% endblock %}

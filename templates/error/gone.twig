@@ -1,0 +1,36 @@
+{% extends 'layout/base.twig' %}
+
+{% block title %}Link Unavailable — {{ app_name }}{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-card__body" style="text-align: center; padding: 3rem 2rem;">
+            <div style="font-size: 4rem; margin-bottom: 0.5rem; color: var(--accent); font-weight: 700;">410</div>
+
+            {% if reason == 'link_expired' %}
+                <h2 style="margin: 0 0 0.75rem; color: var(--text-primary);">Link Expired</h2>
+                <p style="color: var(--text-secondary); margin: 0 0 0.75rem;">This short link has passed its expiration date and is no longer active.</p>
+                <p style="color: var(--text-secondary); margin: 0 0 2rem; font-size: 0.875rem;">Links can be set to expire after a certain date by their creator. If you believe this is a mistake, please contact the person who shared this link with you.</p>
+
+            {% elseif reason == 'link_inactive' %}
+                <h2 style="margin: 0 0 0.75rem; color: var(--text-primary);">Link Deactivated</h2>
+                <p style="color: var(--text-secondary); margin: 0 0 0.75rem;">This short link has been deactivated by its owner and is no longer redirecting.</p>
+                <p style="color: var(--text-secondary); margin: 0 0 2rem; font-size: 0.875rem;">The link owner may have disabled it temporarily or permanently. If you need access to the destination, try reaching out to the person who shared this link.</p>
+
+            {% elseif reason == 'max_clicks_reached' %}
+                <h2 style="margin: 0 0 0.75rem; color: var(--text-primary);">Click Limit Reached</h2>
+                <p style="color: var(--text-secondary); margin: 0 0 0.75rem;">This short link has reached its maximum number of allowed clicks and is no longer accepting visits.</p>
+                <p style="color: var(--text-secondary); margin: 0 0 2rem; font-size: 0.875rem;">The creator of this link set a limit on how many times it could be used. Contact the person who shared this link if you still need access to the destination.</p>
+
+            {% else %}
+                <h2 style="margin: 0 0 0.75rem; color: var(--text-primary);">Link Unavailable</h2>
+                <p style="color: var(--text-secondary); margin: 0 0 0.75rem;">This short link is no longer available for redirection.</p>
+                <p style="color: var(--text-secondary); margin: 0 0 2rem; font-size: 0.875rem;">The link may have been removed or restricted. If you believe this is an error, please contact the person who shared this link with you.</p>
+            {% endif %}
+
+            <a href="/" class="btn btn--primary" style="display: inline-flex; padding: 0.75rem 2rem; font-size: 1rem;">Go Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

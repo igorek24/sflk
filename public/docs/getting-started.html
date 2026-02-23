@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Getting Started - MyShortener Documentation</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="sidebar-overlay"></div>
+  <div class="docs-layout">
+
+    <!-- Sidebar -->
+    <aside class="docs-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="logo">
+          <span class="logo-icon">S</span>
+          MyShortener
+          <span class="badge">v1.0</span>
+        </a>
+      </div>
+      <div class="sidebar-search">
+        <div class="search-wrapper">
+          <span class="search-icon">&#128269;</span>
+          <input type="text" id="docs-search" placeholder="Search docs... ( / )">
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Documentation</div>
+        <a href="index.html">
+          <span class="nav-icon">&#127968;</span> Overview
+        </a>
+        <a href="getting-started.html" class="active">
+          <span class="nav-icon">&#128640;</span> Getting Started
+        </a>
+        <a href="features.html">
+          <span class="nav-icon">&#9889;</span> Features
+        </a>
+        <a href="self-hosting.html">
+          <span class="nav-icon">&#9881;</span> Self-Hosting
+        </a>
+        <div class="nav-section">Reference</div>
+        <a href="api/">
+          <span class="nav-icon">&#128268;</span> API Docs
+        </a>
+        <a href="changelog.html">
+          <span class="nav-icon">&#128203;</span> Changelog
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/your-org/url-shortener">GitHub</a> &middot;
+        <a href="/">Back to App</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="docs-main">
+      <header class="docs-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu">&#9776;</button>
+        <nav class="breadcrumbs">
+          <a href="index.html">Docs</a>
+          <span class="separator">/</span>
+          <span class="current">Getting Started</span>
+        </nav>
+      </header>
+
+      <div class="docs-content">
+        <h1>Getting Started</h1>
+        <p class="subtitle">
+          Learn how to shorten your first URL, navigate the dashboard, track analytics, generate QR codes, and create API keys.
+        </p>
+
+        <!-- ============ Creating an Account ============ -->
+        <h2 id="creating-an-account">Creating an Account</h2>
+
+        <p>If registration is enabled on your instance, visit the <strong>Sign Up</strong> page to create an account.</p>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Navigate to Sign Up</h4>
+            <p>Click the <strong>Register</strong> link on the login page or go to <code>/auth/register</code>.</p>
+          </div>
+          <div class="step">
+            <h4>Fill in Your Details</h4>
+            <p>Provide a username, email address, and password. Passwords must be at least 8 characters.</p>
+          </div>
+          <div class="step">
+            <h4>Verify Your Email</h4>
+            <p>If <code>REQUIRE_EMAIL_VERIFY=true</code> is set, check your inbox for a verification link before logging in.</p>
+          </div>
+          <div class="step">
+            <h4>Log In</h4>
+            <p>Use your email and password to log in at <code>/auth/login</code>. You will be redirected to the dashboard.</p>
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">Note</div>
+          <p>When <code>ANONYMOUS_SHORTENING=true</code>, visitors can shorten URLs without creating an account. However, anonymous links cannot be edited or tracked with full analytics.</p>
+        </div>
+
+        <!-- ============ Shortening URLs ============ -->
+        <h2 id="shortening-urls">Shortening URLs</h2>
+
+        <p>Shortening a URL is the core action in MyShortener. You can do it from the dashboard or via the API.</p>
+
+        <h3>From the Dashboard</h3>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Paste Your URL</h4>
+            <p>On the dashboard, paste the long URL into the input field at the top of the page.</p>
+          </div>
+          <div class="step">
+            <h4>Set Options (Optional)</h4>
+            <p>Click <strong>Advanced Options</strong> to configure:</p>
+            <ul>
+              <li><strong>Custom Alias</strong> &mdash; Choose your own short code (e.g., <code>my-link</code>) instead of an auto-generated one.</li>
+              <li><strong>Password</strong> &mdash; Require visitors to enter a password before redirecting.</li>
+              <li><strong>Expiration</strong> &mdash; Set a date/time after which the link stops working.</li>
+              <li><strong>Click Cap</strong> &mdash; Limit the number of times the link can be used.</li>
+            </ul>
+          </div>
+          <div class="step">
+            <h4>Click Shorten</h4>
+            <p>Your short URL is created immediately. Copy it to your clipboard with one click.</p>
+          </div>
+        </div>
+
+        <h3>From the API</h3>
+
+        <div class="code-header">
+          <span>cURL</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><code>curl -X POST http://localhost:8080/api/v1/links \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "original_url": "https://example.com/very/long/path",
+    "custom_alias": "my-link"
+  }'</code></pre>
+
+        <p>See the <a href="api/">API Documentation</a> for the full request and response schema.</p>
+
+        <!-- ============ Dashboard ============ -->
+        <h2 id="dashboard">Dashboard &amp; Analytics</h2>
+
+        <p>The dashboard is your central hub for managing links and viewing performance data.</p>
+
+        <h3>Link List</h3>
+        <p>All your shortened links appear in a sortable, filterable table. Each row shows:</p>
+        <ul>
+          <li>Short URL (click to copy)</li>
+          <li>Original URL (truncated)</li>
+          <li>Total clicks</li>
+          <li>Creation date</li>
+          <li>Status (active, expired, disabled)</li>
+          <li>Actions (edit, QR code, delete)</li>
+        </ul>
+
+        <h3>Analytics View</h3>
+        <p>Click on any link to see its detailed analytics page, which includes:</p>
+        <ul>
+          <li><strong>Click timeline</strong> &mdash; Line chart showing clicks over time (7d, 30d, 90d, all time).</li>
+          <li><strong>Geographic breakdown</strong> &mdash; Bar chart of clicks by country.</li>
+          <li><strong>Device &amp; browser stats</strong> &mdash; Pie charts for device type, operating system, and browser.</li>
+          <li><strong>Referrer sources</strong> &mdash; Where visitors are coming from (direct, social, search, etc.).</li>
+          <li><strong>Recent clicks</strong> &mdash; Table of individual click events with timestamp, country, device, and referrer.</li>
+        </ul>
+
+        <div class="callout callout-info">
+          <div class="callout-title">Privacy</div>
+          <p>IP addresses are hashed before storage, so individual visitors cannot be identified from click logs.</p>
+        </div>
+
+        <!-- ============ QR Codes ============ -->
+        <h2 id="qr-codes">QR Codes</h2>
+
+        <p>Every short link has a QR code that you can download and use in print or digital media.</p>
+
+        <h3>Generating a QR Code</h3>
+        <ul>
+          <li>From the link list, click the QR icon next to any link.</li>
+          <li>From the link detail page, use the <strong>QR Code</strong> tab.</li>
+          <li>From the API: <code>GET /api/v1/links/{code}/qr?format=png&amp;size=400</code></li>
+        </ul>
+
+        <h3>Customization Options</h3>
+        <table>
+          <thead>
+            <tr><th>Option</th><th>Values</th><th>Default</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Format</td><td><code>png</code>, <code>svg</code></td><td><code>png</code></td></tr>
+            <tr><td>Size</td><td>100 &ndash; 1000 px</td><td>300</td></tr>
+            <tr><td>Foreground color</td><td>Hex color code</td><td><code>#000000</code></td></tr>
+            <tr><td>Background color</td><td>Hex color code</td><td><code>#FFFFFF</code></td></tr>
+          </tbody>
+        </table>
+
+        <!-- ============ API Keys ============ -->
+        <h2 id="api-keys">API Keys</h2>
+
+        <p>API keys allow programmatic access to your MyShortener account without sharing your password.</p>
+
+        <h3>Creating an API Key</h3>
+
+        <div class="steps">
+          <div class="step">
+            <h4>Open Settings</h4>
+            <p>Navigate to <strong>Settings &gt; API Keys</strong> from the dashboard menu.</p>
+          </div>
+          <div class="step">
+            <h4>Create a New Key</h4>
+            <p>Click <strong>Generate New API Key</strong>. Give it a descriptive name (e.g., "CI/CD Pipeline").</p>
+          </div>
+          <div class="step">
+            <h4>Copy the Key</h4>
+            <p>The API key is displayed only once. Copy it and store it securely. The key is stored as a SHA-256 hash and cannot be recovered.</p>
+          </div>
+        </div>
+
+        <h3>Using an API Key</h3>
+        <p>Include your API key in the <code>X-API-Key</code> header:</p>
+
+        <div class="code-header">
+          <span>cURL</span>
+          <button class="copy-btn">Copy</button>
+        </div>
+        <pre><code>curl http://localhost:8080/api/v1/links \
+  -H "X-API-Key: your_api_key_here"</code></pre>
+
+        <p>Alternatively, authenticate with a JWT token obtained from the login endpoint. See the <a href="api/">API Documentation</a> for details.</p>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">Security</div>
+          <p>Treat API keys like passwords. Do not commit them to version control or share them in public channels.</p>
+        </div>
+
+        <!-- Page Nav -->
+        <div class="page-nav">
+          <a href="index.html">
+            <span class="label">Previous</span>
+            <span class="title">Overview</span>
+          </a>
+          <a href="features.html" class="next">
+            <span class="label">Next</span>
+            <span class="title">Features</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/docs.js"></script>
+</body>
+</html>

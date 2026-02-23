@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Changelog - MyShortener Documentation</title>
+  <link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+  <div class="sidebar-overlay"></div>
+  <div class="docs-layout">
+
+    <!-- Sidebar -->
+    <aside class="docs-sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="logo">
+          <span class="logo-icon">S</span>
+          MyShortener
+          <span class="badge">v1.0</span>
+        </a>
+      </div>
+      <div class="sidebar-search">
+        <div class="search-wrapper">
+          <span class="search-icon">&#128269;</span>
+          <input type="text" id="docs-search" placeholder="Search docs... ( / )">
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">Documentation</div>
+        <a href="index.html">
+          <span class="nav-icon">&#127968;</span> Overview
+        </a>
+        <a href="getting-started.html">
+          <span class="nav-icon">&#128640;</span> Getting Started
+        </a>
+        <a href="features.html">
+          <span class="nav-icon">&#9889;</span> Features
+        </a>
+        <a href="self-hosting.html">
+          <span class="nav-icon">&#9881;</span> Self-Hosting
+        </a>
+        <div class="nav-section">Reference</div>
+        <a href="api/">
+          <span class="nav-icon">&#128268;</span> API Docs
+        </a>
+        <a href="changelog.html" class="active">
+          <span class="nav-icon">&#128203;</span> Changelog
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="https://github.com/your-org/url-shortener">GitHub</a> &middot;
+        <a href="/">Back to App</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="docs-main">
+      <header class="docs-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu">&#9776;</button>
+        <nav class="breadcrumbs">
+          <a href="index.html">Docs</a>
+          <span class="separator">/</span>
+          <span class="current">Changelog</span>
+        </nav>
+      </header>
+
+      <div class="docs-content">
+        <h1>Changelog</h1>
+        <p class="subtitle">
+          All notable changes to MyShortener are documented here. This project follows <a href="https://semver.org/">Semantic Versioning</a>.
+        </p>
+
+        <!-- ============ v1.0.0 ============ -->
+        <div class="changelog-version">
+          <div class="version-badge">v1.0.0</div>
+          <div class="version-date">Initial Release</div>
+
+          <div class="change-category change-added">Added</div>
+          <ul>
+            <li>URL shortening with auto-generated alphanumeric codes (configurable length).</li>
+            <li>Custom alias support with validation and reserved-word protection.</li>
+            <li>Two URL modes: <code>ROOT</code> (domain-level) and <code>PREFIX</code> (path-prefixed).</li>
+            <li>Click analytics with time series, geographic, device, browser, and referrer breakdowns.</li>
+            <li>QR code generation in PNG and SVG formats with customizable colors and sizes.</li>
+            <li>Password-protected links with bcrypt hashing.</li>
+            <li>Link expiration by date/time and click cap limits.</li>
+            <li>REST API (v1) with JWT bearer token and API key authentication.</li>
+            <li>API rate limiting with configurable backends (<code>db</code>, <code>apcu</code>).</li>
+            <li>User registration with optional email verification.</li>
+            <li>Anonymous URL shortening (configurable).</li>
+            <li>Admin panel with user management, system dashboard, and link management.</li>
+            <li>Dark-themed responsive dashboard built with Twig and Chart.js.</li>
+            <li>Multiple email drivers: SMTP, SendGrid, Postal, log, and null.</li>
+            <li>Structured logging with Monolog supporting file, stderr, and Graylog (GELF) channels.</li>
+            <li>GeoIP integration with MaxMind GeoLite2 City database.</li>
+            <li>IP address hashing for privacy compliance in click logs.</li>
+            <li>CSRF protection on all forms.</li>
+            <li>Security headers (X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy).</li>
+            <li>Docker Compose configuration for development and production environments.</li>
+            <li>Docker Swarm stack with secrets management and resource limits.</li>
+            <li>Database migrations via Phinx.</li>
+            <li>Admin seeding command (<code>app:seed-admin</code>).</li>
+            <li>Cleanup command (<code>app:cleanup</code>) for expired links and cache maintenance.</li>
+            <li>OpenAPI documentation generation command.</li>
+            <li>Makefile with targets for all common operations.</li>
+            <li>PHPUnit test suite with selective test traits.</li>
+            <li>Comprehensive static documentation site at <code>/docs</code>.</li>
+          </ul>
+        </div>
+
+        <!-- Page Nav -->
+        <div class="page-nav">
+          <a href="self-hosting.html">
+            <span class="label">Previous</span>
+            <span class="title">Self-Hosting</span>
+          </a>
+          <span></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/docs.js"></script>
+</body>
+</html>

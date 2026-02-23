@@ -1,0 +1,69 @@
+{% extends "layout/base.twig" %}
+
+{% block title %}URL Shortened{% endblock %}
+
+{% block body %}
+<div class="homepage">
+    <header class="homepage__header">
+        <nav class="homepage__nav">
+            <a href="/" class="homepage__logo">
+                <span class="homepage__logo-icon">&#9889;</span>
+                <span class="homepage__logo-text">{{ app_name }}</span>
+            </a>
+            <div class="homepage__nav-links">
+                {% if user is defined and user %}
+                    <a href="/dashboard" class="btn btn--ghost">Dashboard</a>
+                {% else %}
+                    <a href="/login" class="btn btn--ghost">Login</a>
+                    <a href="/register" class="btn btn--primary btn--sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="result-section">
+            <div class="result-card">
+                <div class="result-card__badge">&#10003; Success</div>
+                <h1 class="result-card__heading">Your shortened URL</h1>
+
+                <div class="result-card__url-box">
+                    <a href="{{ short_url }}" class="result-card__url" target="_blank" rel="noopener noreferrer" id="short-url">{{ short_url }}</a>
+                    <button type="button" class="btn btn--ghost btn--sm result-card__copy" data-copy="{{ short_url }}" aria-label="Copy short URL to clipboard">
+                        Copy
+                    </button>
+                </div>
+
+                <p class="result-card__original">
+                    <span class="result-card__label">Original URL:</span>
+                    <span class="result-card__original-url" title="{{ original_url }}">{{ original_url|length > 80 ? original_url[:80] ~ '...' : original_url }}</span>
+                </p>
+
+                {% if expires_at is defined and expires_at %}
+                    <p class="result-card__expiry">
+                        This link will expire on <strong>{{ expires_at|date('F j, Y') }}</strong>.
+                        <a href="/register">Create a free account</a> for links that never expire.
+                    </p>
+                {% endif %}
+
+                {% if qr_code_data_uri is defined and qr_code_data_uri %}
+                    <div class="result-card__qr">
+                        <h2 class="result-card__qr-heading">QR Code</h2>
+                        <img src="{{ qr_code_data_uri }}" alt="QR code for {{ short_url }}" class="result-card__qr-img" width="200" height="200">
+                    </div>
+                {% endif %}
+
+                <div class="result-card__actions">
+                    <a href="/" class="btn btn--ghost">Shorten Another</a>
+                    {% if not (user is defined and user) %}
+                        <a href="/register" class="btn btn--primary">Create Account to Manage Links</a>
+                    {% else %}
+                        <a href="/dashboard/links" class="btn btn--primary">View My Links</a>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+{% endblock %}

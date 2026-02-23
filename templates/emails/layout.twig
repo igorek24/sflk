@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name|default('Snip') }}{% endblock %}</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #070C17;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #e2e8f0;
+            -webkit-text-size-adjust: 100%;
+        }
+        .wrapper {
+            width: 100%;
+            background-color: #070C17;
+            padding: 40px 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #0E182E;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #253E74;
+            padding: 24px 32px;
+            text-align: center;
+        }
+        .header a {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .header .logo-icon {
+            margin-right: 6px;
+        }
+        .content {
+            padding: 32px;
+        }
+        .content h1 {
+            color: #FFFFFF;
+            font-size: 22px;
+            margin: 0 0 16px 0;
+        }
+        .content p {
+            color: #A0AEC0;
+            font-size: 15px;
+            line-height: 1.6;
+            margin: 0 0 16px 0;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #01A2FD;
+            color: #ffffff !important;
+            text-decoration: none;
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            margin: 8px 0 24px 0;
+        }
+        .footer {
+            padding: 24px 32px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .footer p {
+            color: #6B7280;
+            font-size: 13px;
+            margin: 0;
+            line-height: 1.5;
+        }
+        .muted {
+            color: #6B7280;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+        <tr>
+            <td align="center">
+                <table class="container" width="600" cellpadding="0" cellspacing="0" role="presentation">
+                    <tr>
+                        <td class="header">
+                            <a href="{{ app_url|default('#') }}">
+                                <span class="logo-icon">&#9889;</span>{{ app_name|default('Snip') }}
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="content">
+                            {% block content %}{% endblock %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="footer">
+                            <p>This email was sent by {{ app_name|default('Snip') }}.</p>
+                            <p>If you have questions, please contact our support team.</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

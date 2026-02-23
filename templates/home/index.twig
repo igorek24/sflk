@@ -1,0 +1,109 @@
+{% extends "layout/base.twig" %}
+
+{% block title %}Shorten Your URLs{% endblock %}
+
+{% block body %}
+<div class="homepage">
+    <header class="homepage__header">
+        <nav class="homepage__nav">
+            <a href="/" class="homepage__logo">
+                <span class="homepage__logo-icon">&#9889;</span>
+                <span class="homepage__logo-text">{{ app_name }}</span>
+            </a>
+            <div class="homepage__nav-links">
+                {% if user is defined and user %}
+                    <a href="/dashboard" class="btn btn--ghost">Dashboard</a>
+                {% else %}
+                    <a href="/login" class="btn btn--ghost">Login</a>
+                    <a href="/register" class="btn btn--primary btn--sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1 class="hero__title">Shorten your URLs,<br>track your clicks</h1>
+            <p class="hero__subtitle">Create short, memorable links and gain insight into your audience with powerful analytics.</p>
+
+            <form action="/" method="post" class="shorten-form" id="shorten-form">
+                <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+                <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+                <div class="shorten-form__group">
+                    <label for="url" class="sr-only">URL to shorten</label>
+                    <input
+                        type="url"
+                        id="url"
+                        name="url"
+                        class="shorten-form__input"
+                        placeholder="Paste your long URL here..."
+                        required
+                        autocomplete="url"
+                        value="{{ old.url|default('') }}"
+                    >
+                    <button type="submit" class="btn btn--primary shorten-form__btn">Shorten</button>
+                </div>
+
+                {% if flash is defined and flash.error is defined %}
+                    {% for message in flash.error %}
+                        <p class="shorten-form__error" role="alert">{{ message }}</p>
+                    {% endfor %}
+                {% endif %}
+
+                {% if flash is defined and flash.errors is defined and flash.errors.url is defined %}
+                    {% for message in flash.errors.url %}
+                        <p class="shorten-form__error" role="alert">{{ message }}</p>
+                    {% endfor %}
+                {% endif %}
+            </form>
+        </section>
+
+        <section class="features" id="features">
+            <h2 class="features__heading">Everything you need</h2>
+            <div class="features__grid">
+                <div class="feature-card">
+                    <span class="feature-card__icon" aria-hidden="true">&#128200;</span>
+                    <h3 class="feature-card__title">Analytics</h3>
+                    <p class="feature-card__desc">Track clicks, referrers, browsers, and geographic data in real time.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-card__icon" aria-hidden="true">&#9638;</span>
+                    <h3 class="feature-card__title">QR Codes</h3>
+                    <p class="feature-card__desc">Generate QR codes for every short link, ready to download and share.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-card__icon" aria-hidden="true">&#128268;</span>
+                    <h3 class="feature-card__title">API Access</h3>
+                    <p class="feature-card__desc">Integrate link shortening into your apps with our RESTful API.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-card__icon" aria-hidden="true">&#9998;</span>
+                    <h3 class="feature-card__title">Custom Aliases</h3>
+                    <p class="feature-card__desc">Choose your own short codes to create branded, memorable links.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta-section">
+            <h2 class="cta-section__heading">Manage all your links in one place</h2>
+            <p class="cta-section__text">Create a free account to access your dashboard, view analytics, and manage your links.</p>
+            <a href="/register" class="btn btn--primary btn--lg">Create an Account</a>
+        </section>
+    </main>
+
+    <footer class="homepage__footer">
+        <div class="homepage__footer-inner">
+            <div class="homepage__footer-brand">
+                <span class="homepage__logo-icon">&#9889;</span> {{ app_name }}
+            </div>
+            <nav class="homepage__footer-links" aria-label="Footer navigation">
+                <a href="/">Home</a>
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+            </nav>
+            <p class="homepage__footer-copy">&copy; {{ "now"|date("Y") }} {{ app_name }}. All rights reserved.</p>
+        </div>
+    </footer>
+</div>
+{% endblock %}

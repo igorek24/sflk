@@ -1,0 +1,162 @@
+{% extends "layout/dashboard.twig" %}
+
+{% block title %}{{ mode|default('create') == 'edit' ? 'Edit Link' : 'Create New Link' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-header__title">{{ mode|default('create') == 'edit' ? 'Edit Link' : 'Create New Link' }}</h1>
+    <a href="/dashboard/links" class="btn btn--ghost">&larr; Back to Links</a>
+</div>
+
+<div class="card card--form">
+    <div class="card__body">
+        <form action="{{ mode|default('create') == 'edit' ? '/dashboard/links/' ~ (url.custom_alias|default(url.short_code)) ~ '/edit' : '/dashboard/links/create' }}" method="post" novalidate>
+            <input type="hidden" name="csrf_name" value="{{ csrf_name|default('') }}">
+            <input type="hidden" name="csrf_value" value="{{ csrf_value|default('') }}">
+
+            <div class="form-group">
+                <label for="original_url" class="form-label">Original URL <span class="text-danger">*</span></label>
+                <input
+                    type="url"
+                    id="original_url"
+                    name="original_url"
+                    class="input{{ flash.errors.original_url is defined ? ' input--error' : '' }}"
+                    placeholder="https://example.com/your-long-url"
+                    required
+                    value="{{ flash.old.original_url|default(url.original_url|default('')) }}"
+                >
+                {% if flash is defined and flash.errors is defined and flash.errors.original_url is defined %}
+                    {% for error in flash.errors.original_url %}
+                        <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            {% if domains|default([])|length > 0 %}
+            <div class="form-group">
+                <label for="domain_id" class="form-label">Domain</label>
+                <select id="domain_id" name="domain_id" class="input input--select">
+                    {% for d in domains %}
+                        <option value="{{ d.id }}"{{ (flash.old.domain_id|default(url.domain_id|default('')) == d.id) or (flash.old.domain_id is not defined and url is not defined and d.is_default) ? ' selected' : '' }}>
+                            {{ d.domain }}{% if d.is_default %} (default){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <p class="form-hint">Choose which domain to use for this short link.</p>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="custom_alias" class="form-label">Custom Alias</label>
+                <input
+                    type="text"
+                    id="custom_alias"
+                    name="custom_alias"
+                    class="input{{ flash.errors.custom_alias is defined ? ' input--error' : '' }}"
+                    placeholder="my-custom-link"
+                    value="{{ flash.old.custom_alias|default(url.custom_alias|default('')) }}"
+                    {{ mode|default('create') == 'edit' ? 'disabled' : '' }}
+                >
+                <p class="form-hint">Letters, numbers, and hyphens only. Leave empty for auto-generated code.</p>
+                {% if site_settings.force_custom_alias_expiry|default('0') == '1' and not (user.custom_alias_expiry_exempt|default(false)) %}
+                    <p class="form-hint form-hint--warning">Links with a custom alias will expire after {{ site_settings.custom_alias_expiry_days|default(90) }} days.</p>
+                {% endif %}
+                {% if flash is defined and flash.errors is defined and flash.errors.custom_alias is defined %}
+                    {% for error in flash.errors.custom_alias %}
+                        <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="title" class="form-label">Title / Label</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    class="input{{ flash.errors.title is defined ? ' input--error' : '' }}"
+                    placeholder="My Campaign Link"
+                    value="{{ flash.old.title|default(url.title|default('')) }}"
+                >
+                {% if flash is defined and flash.errors is defined and flash.errors.title is defined %}
+                    {% for error in flash.errors.title %}
+                        <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <div class="form-group form-group--half">
+                    <label for="expires_at" class="form-label">Expiration Date</label>
+                    <input
+                        type="datetime-local"
+                        id="expires_at"
+                        name="expires_at"
+                        class="input{{ flash.errors.expires_at is defined ? ' input--error' : '' }}"
+                        value="{{ flash.old.expires_at|default(url.expires_at|default('')) }}"
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.expires_at is defined %}
+                        {% for error in flash.errors.expires_at %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="form-group form-group--half">
+                    <label for="max_clicks" class="form-label">Max Clicks</label>
+                    <input
+                        type="number"
+                        id="max_clicks"
+                        name="max_clicks"
+                        class="input{{ flash.errors.max_clicks is defined ? ' input--error' : '' }}"
+                        placeholder="Unlimited"
+                        min="1"
+                        value="{{ flash.old.max_clicks|default(url.max_clicks|default('')) }}"
+                    >
+                    {% if flash is defined and flash.errors is defined and flash.errors.max_clicks is defined %}
+                        {% for error in flash.errors.max_clicks %}
+                            <p class="form-error">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password Protection</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="input{{ flash.errors.password is defined ? ' input--error' : '' }}"
+                    placeholder="{{ mode|default('create') == 'edit' ? 'Leave empty to keep current password' : 'Optional - leave empty for no protection' }}"
+                    autocomplete="new-password"
+                >
+                {% if flash is defined and flash.errors is defined and flash.errors.password is defined %}
+                    {% for error in flash.errors.password %}
+                        <p class="form-error">{{ error }}</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="notes" class="form-label">Notes</label>
+                <textarea
+                    id="notes"
+                    name="notes"
+                    class="input{{ flash.errors.notes is defined ? ' input--error' : '' }}"
+                    placeholder="Internal notes about this link..."
+                    rows="3"
+                >{{ flash.old.notes|default(url.notes|default('')) }}</textarea>
+                <p class="form-hint">Private notes visible only to you. Not shown to link visitors.</p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">
+                    {{ mode|default('create') == 'edit' ? 'Update Link' : 'Create Link' }}
+                </button>
+                <a href="/dashboard/links" class="btn btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
