@@ -159,12 +159,11 @@ The Swarm configuration includes:
 - Traefik integration for reverse proxy
 - Resource limits and health checks
 
-### Option 3: VPS with Nginx
+### Option 3: VPS with Nginx (Ubuntu/Debian)
 
 **1. Install system dependencies:**
 
 ```bash
-# Ubuntu/Debian
 apt update
 apt install php8.3 php8.3-fpm php8.3-mysql php8.3-mbstring php8.3-gmp \
     php8.3-gd php8.3-intl php8.3-zip php8.3-bcmath php8.3-xml \
@@ -282,7 +281,184 @@ certbot --nginx -d yourdomain.com
 
 **10. Set up the cron job** (see [Scheduled Tasks](#scheduled-tasks-cron)).
 
-### Option 4: VPS with Apache
+### Option 4: VPS with Nginx (AlmaLinux/Rocky Linux)
+
+**1. Enable the Remi repository and install dependencies:**
+
+```bash
+dnf install -y epel-release
+dnf install -y https://rpms.remirepo.net/enterprise/remi-release-$(rpm -E %rhel).rpm
+dnf module reset php -y
+dnf module enable php:remi-8.3 -y
+dnf install -y php php-fpm php-mysqlnd php-mbstring php-gmp php-gd \
+    php-intl php-zip php-bcmath php-xml php-opcache \
+    nginx mysql-server git unzip
+```
+
+**2. Install Composer:**
+
+```bash
+php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+php composer-setup.php --install-dir=/usr/local/bin --filename=composer
+rm composer-setup.php
+```
+
+**3. Start and enable services:**
+
+```bash
+systemctl enable --now mysqld nginx php-fpm
+```
+
+**4. Clone and install:**
+
+```bash
+cd /var/www
+git clone https://github.com/your-org/url-shortener.git shortener
+cd shortener
+composer install --no-dev --optimize-autoloader
+```
+
+**5. Configure the environment:**
+
+```bash
+cp .env.example .env
+nano .env
+```
+
+**6. Create the MySQL database:**
+
+```bash
+mysql -u root -p -e "CREATE DATABASE shortener CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p -e "CREATE USER 'shortener'@'localhost' IDENTIFIED BY 'your_password';"
+mysql -u root -p -e "GRANT ALL PRIVILEGES ON shortener.* TO 'shortener'@'localhost'; FLUSH PRIVILEGES;"
+```
+
+**7. Import the schema and run migrations:**
+
+```bash
+mysql -u shortener -p shortener < resources/schema/schema.sql
+php vendor/bin/phinx migrate -c phinx.php
+```
+
+**8. Configure PHP-FPM.**
+
+Edit `/etc/php-fpm.d/www.conf` and set the user/group to `nginx`:
+
+```ini
+user = nginx
+group = nginx
+listen = /run/php-fpm/www.sock
+listen.owner = nginx
+listen.group = nginx
+```
+
+Restart PHP-FPM:
+
+```bash
+systemctl restart php-fpm
+```
+
+**9. Create an Nginx server block** at `/etc/nginx/conf.d/shortener.conf`:
+
+```nginx
+server {
+    listen 80;
+    server_name yourdomain.com;
+    root /var/www/shortener/public;
+    index index.php;
+
+    charset utf-8;
+
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml;
+
+    client_max_body_size 10M;
+
+    location ~* \.(css|js|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location /docs {
+        try_files $uri $uri/ $uri/index.html =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php$is_args$args;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php-fpm/www.sock;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_read_timeout 60s;
+    }
+
+    location ~ /\. { deny all; }
+    location ~* (composer\.(json|lock)|\.env|phinx\.php|phpunit\.xml)$ { deny all; }
+}
+```
+
+Test and reload:
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+**10. Set permissions:**
+
+```bash
+chown -R nginx:nginx /var/www/shortener
+chmod -R 755 /var/www/shortener
+chmod -R 775 /var/www/shortener/tmp
+chmod -R 775 /var/www/shortener/storage
+chmod -R 775 /var/www/shortener/data
+```
+
+**11. Configure SELinux** (if enforcing):
+
+```bash
+# Allow Nginx to serve files from /var/www/shortener
+semanage fcontext -a -t httpd_sys_content_t "/var/www/shortener(/.*)?"
+semanage fcontext -a -t httpd_sys_rw_content_t "/var/www/shortener/(tmp|storage|data)(/.*)?"
+restorecon -Rv /var/www/shortener
+
+# Allow Nginx to connect to PHP-FPM and the network
+setsebool -P httpd_can_network_connect 1
+setsebool -P httpd_can_network_connect_db 1
+```
+
+**12. Open firewall ports:**
+
+```bash
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-service=https
+firewall-cmd --reload
+```
+
+**13. Create the admin user:**
+
+```bash
+php bin/console.php app:setup
+```
+
+**14. (Optional) Add TLS with Certbot:**
+
+```bash
+dnf install -y certbot python3-certbot-nginx
+certbot --nginx -d yourdomain.com
+```
+
+**15. Set up the cron job** (see [Scheduled Tasks](#scheduled-tasks-cron)).
+
+### Option 5: VPS with Apache
 
 **1. Enable required modules:**
 
